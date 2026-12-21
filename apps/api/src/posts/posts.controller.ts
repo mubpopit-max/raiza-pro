@@ -27,6 +27,11 @@ export class PostsController {
     return this.posts.getPost(req.user.sub, postId);
   }
 
+  @Post('posts/:postId/view')
+  recordView(@Req() req: AuthenticatedRequest, @Param('postId', ParseUUIDPipe) postId: string) {
+    return this.posts.recordView(req.user.sub, postId);
+  }
+
   @Delete('posts/:postId')
   deletePost(@Req() req: AuthenticatedRequest, @Param('postId', ParseUUIDPipe) postId: string) {
     return this.posts.deletePost(req.user.sub, postId);
