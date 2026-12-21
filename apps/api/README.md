@@ -30,6 +30,8 @@ A local PostgreSQL, Redis, and MinIO object store are available through `docker 
 - Protected requests re-check account status in PostgreSQL.
 - Authenticated post, feed, comment, reply, like/unlike, and owner-authorized deletion endpoints.
 - S3-compatible media upload initiation using short-lived presigned PUT URLs; private MinIO bucket creation; upload completion checks object size, declared MIME type, and file signature before marking media ready; short-lived read URLs enforce owner/public-post access.
+- Follow graph with accepted follows for public accounts, pending follow requests for private accounts, request acceptance/rejection, connection lists, and private-profile visibility checks.
+- Feed and post access enforce follower-only visibility for restricted accounts and FOLLOWERS posts.
 - Startup rejects missing, short, or reused JWT secrets.
 
 ## API routes
@@ -58,6 +60,12 @@ A local PostgreSQL, Redis, and MinIO object store are available through `docker 
 - `POST /v1/media/uploads` (Bearer access token; JPEG/PNG/WebP images up to 25 MiB and MP4/WebM videos up to 250 MiB)
 - `POST /v1/media/:assetId/complete` (verify uploaded object before it can be attached to a post)
 - `GET /v1/media/:assetId/read-url` (short-lived signed read URL)
+- `GET /v1/users/:userId` (profile; private accounts are hidden from non-followers)
+- `POST /v1/users/:userId/follow` and `DELETE /v1/users/:userId/follow`
+- `GET /v1/users/:userId/follow-status`
+- `GET /v1/users/:userId/followers` and `GET /v1/users/:userId/following`
+- `GET /v1/me/follow-requests`
+- `POST /v1/me/follow-requests/:followerId/accept` and `DELETE /v1/me/follow-requests/:followerId`
 
 ## Not complete / deployment requirements
 
