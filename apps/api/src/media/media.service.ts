@@ -99,7 +99,7 @@ export class MediaService {
     const isOwner = asset.ownerId === userId;
     if (asset.post && asset.post.ageRating !== PostAgeRating.ALL_AGES) {
       const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
-      const teenEligible = viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS;
+      const teenEligible = (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) && viewer?.ageAssuranceStatus !== AgeAssuranceStatus.REJECTED;
       const adultEligible = viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED;
       if (asset.post.ageRating === PostAgeRating.TEEN_13_PLUS && !teenEligible) throw new NotFoundException('Media asset not found');
       if (asset.post.ageRating === PostAgeRating.ADULT_18_PLUS && !adultEligible) throw new NotFoundException('Media asset not found');
