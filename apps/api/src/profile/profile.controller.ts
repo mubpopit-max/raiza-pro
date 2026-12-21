@@ -12,8 +12,8 @@ export class ProfileController {
   constructor(private readonly auth: AuthService) {}
 
   @Get('sessions')
-  getSessions(@Req() request: AuthenticatedRequest) {
-    return this.auth.getSessions(request.user.sub);
+  async getSessions(@Req() request: AuthenticatedRequest) {
+    return { items: await this.auth.getSessions(request.user.sub) };
   }
 
   @Delete('sessions/:sessionId')
