@@ -219,11 +219,18 @@ async function processJob(jobId: string) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown media processing failure';
+    const terminalFailure = job.attempts >= 3;
     await prisma.mediaProcessingJob.update({
       where: { id: job.id },
-      data: { status: MediaJobStatus.FAILED, lastError: message.slice(0, 1000), lockedAt: null },
+      data: {
+        status: terminalFailure ? MediaJobStatus.FAILED : MediaJobStatus.QUEUED,
+        lastError: message.slice(0, 1000),
+        lockedAt: null,
+      },
     });
-    await prisma.mediaAsset.update({ where: { id: job.mediaAssetId }, data: { status: MediaStatus.REJECTED } });
+    if (terminalFailure) {
+      await prisma.mediaAsset.update({ where: { id: job.mediaAssetId }, data: { status: MediaStatus.REJECTED } });
+    }
   } finally {
     await rm(work, { recursive: true, force: true });
   }
@@ -233,6 +240,25 @@ async function main() {
   assertConfig();
   process.stdout.write('RAIZA PRO media worker started\n');
   while (true) {
+    const expiredLease = new Date(Date.now() - 15 * 60 * 1000);
+    await prisma.mediaProcessingJob.updateMany({
+      where: { status: MediaJobStatus.PROCESSING, lockedAt: { lt: expiredLease }, attempts: { lt: 3 } },
+      data: { status: MediaJobStatus.QUEUED, lockedAt: null, lastError: 'Worker lease expired; job requeued' },
+    });
+    const abandoned = await prisma.mediaProcessingJob.findMany({
+      where: { status: MediaJobStatus.PROCESSING, lockedAt: { lt: expiredLease }, attempts: { gte: 3 } },
+      select: { id: true, mediaAssetId: true },
+    });
+    if (abandoned.length) {
+      await prisma.mediaProcessingJob.updateMany({
+        where: { id: { in: abandoned.map((job) => job.id) } },
+        data: { status: MediaJobStatus.FAILED, lockedAt: null, lastError: 'Worker lease expired after maximum attempts' },
+      });
+      await prisma.mediaAsset.updateMany({
+        where: { id: { in: abandoned.map((job) => job.mediaAssetId) } },
+        data: { status: MediaStatus.REJECTED },
+      });
+    }
     const job = await prisma.mediaProcessingJob.findFirst({
       where: { status: MediaJobStatus.QUEUED },
       orderBy: { createdAt: 'asc' },
