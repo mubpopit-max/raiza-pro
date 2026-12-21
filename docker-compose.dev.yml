@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: raiza
+      POSTGRES_PASSWORD: raiza_dev_only
+      POSTGRES_DB: raiza
+    ports:
+      - "5432:5432"
+    volumes:
+      - raiza_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raiza -d raiza"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - raiza_redis_data:/data
+volumes:
+  raiza_postgres_data:
+  raiza_redis_data:
