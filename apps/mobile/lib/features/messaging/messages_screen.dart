@@ -1,5 +1,7 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 
 import '../../core/network/raiza_api_client.dart';
 import '../../core/theme/raiza_theme.dart';
@@ -158,7 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _composer = TextEditingController();
   late Future<Map<String, dynamic>> _messages;
   bool _sending = false;
-  IO.Socket? _socket;
+  socket_io.Socket? _socket;
 
   @override
   void initState() {
