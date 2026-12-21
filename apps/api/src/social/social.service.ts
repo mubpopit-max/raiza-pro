@@ -1,0 +1,118 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { FollowStatus, ProfileVisibility } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.module';
+import { FeedQueryDto } from '../posts/dto/feed-query.dto';
+
+@Injectable()
+export class SocialService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async isAcceptedFollower(viewerId: string, targetId: string) {
+    if (viewerId === targetId) return true;
+    const relation = await this.prisma.follow.findUnique({
+      where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
+      select: { status: true },
+    });
+    return relation?.status === FollowStatus.ACCEPTED;
+  }
+
+  async follow(viewerId: string, targetId: string) {
+    if (viewerId === targetId) throw new BadRequestException('You cannot follow your own account');
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, visibility: true } });
+    if (!target) throw new NotFoundException('Account not found');
+    const existing = await this.prisma.follow.findUnique({
+      where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
+      select: { status: true },
+    });
+    if (existing) return { status: existing.status, alreadyExists: true };
+    const status = target.visibility === ProfileVisibility.PRIVATE ? FollowStatus.PENDING : FollowStatus.ACCEPTED;
+    const relation = await this.prisma.follow.create({
+      data: { followerId: viewerId, followingId: targetId, status },
+      select: { status: true },
+    });
+    return { status: relation.status, alreadyExists: false };
+  }
+
+  async unfollow(viewerId: string, targetId: string) {
+    await this.prisma.follow.deleteMany({ where: { followerId: viewerId, followingId: targetId } });
+    return { success: true };
+  }
+
+  async getFollowStatus(viewerId: string, targetId: string) {
+    const relation = await this.prisma.follow.findUnique({
+      where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
+      select: { status: true },
+    });
+    return { status: relation?.status ?? 'NONE' };
+  }
+
+  async getProfile(viewerId: string, targetId: string) {
+    const profile = await this.prisma.user.findUnique({
+      where: { id: targetId },
+      select: {
+        id: true, username: true, displayName: true, bio: true, avatarUrl: true,
+        visibility: true, createdAt: true,
+        _count: { select: { followers: { where: { status: FollowStatus.ACCEPTED } }, following: { where: { status: FollowStatus.ACCEPTED } }, posts: true } },
+      },
+    });
+    if (!profile) throw new NotFoundException('Account not found');
+    if (profile.visibility === ProfileVisibility.PRIVATE && !(await this.isAcceptedFollower(viewerId, targetId))) {
+      throw new NotFoundException('Account not found');
+    }
+    return profile;
+  }
+
+  async listConnections(viewerId: string, targetId: string, direction: 'followers' | 'following', query: FeedQueryDto) {
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, visibility: true } });
+    if (!target) throw new NotFoundException('Account not found');
+    if (target.visibility !== ProfileVisibility.PUBLIC && !(await this.isAcceptedFollower(viewerId, targetId))) {
+      throw new NotFoundException('Account not found');
+    }
+    const rows = await this.prisma.follow.findMany({
+      where: {
+        status: FollowStatus.ACCEPTED,
+        ...(direction === 'followers' ? { followingId: targetId } : { followerId: targetId }),
+      },
+      take: (query.limit ?? 20) + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: {
+        [direction === 'followers' ? 'follower' : 'following']: {
+          select: { id: true, username: true, displayName: true, avatarUrl: true },
+        },
+      },
+    });
+    const hasMore = rows.length > (query.limit ?? 20);
+    const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
+    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
+  }
+
+  async listFollowRequests(userId: string, query: FeedQueryDto) {
+    const rows = await this.prisma.follow.findMany({
+      where: { followingId: userId, status: FollowStatus.PENDING },
+      take: (query.limit ?? 20) + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: { follower: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+    const hasMore = rows.length > (query.limit ?? 20);
+    const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
+    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
+  }
+
+  async respondToFollowRequest(userId: string, followerId: string, accept: boolean) {
+    if (accept) {
+      const result = await this.prisma.follow.updateMany({
+        where: { followerId, followingId: userId, status: FollowStatus.PENDING },
+        data: { status: FollowStatus.ACCEPTED },
+      });
+      if (!result.count) throw new NotFoundException('Follow request not found');
+      return { status: FollowStatus.ACCEPTED };
+    }
+    const result = await this.prisma.follow.deleteMany({
+      where: { followerId, followingId: userId, status: FollowStatus.PENDING },
+    });
+    if (!result.count) throw new NotFoundException('Follow request not found');
+    return { status: 'REJECTED' };
+  }
+}
