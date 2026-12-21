@@ -97,7 +97,7 @@ export class MediaService {
     });
     if (!asset) throw new NotFoundException('Media asset not found');
     const isOwner = asset.ownerId === userId;
-    if (asset.post && asset.post.ageRating !== PostAgeRating.ALL_AGES) {
+    if (asset.post?.ageRating && asset.post.ageRating !== PostAgeRating.ALL_AGES) {
       const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
       const teenEligible = (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) && viewer?.ageAssuranceStatus !== AgeAssuranceStatus.REJECTED;
       const adultEligible = viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED;
