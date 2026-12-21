@@ -1,21 +1,23 @@
 # RAIZA PRO
 
-**RAIZA PRO** is a social, creator, live-streaming, messaging, and commerce platform designed around a unified account and a consistent futuristic visual identity.
+**RAIZA PRO** is a global social, creator, live-streaming, messaging, and commerce platform originating in Sudan.
 
 > **Brand promise:** Beyond Connection — أبعد من التواصل.
 
-## Product principles
+## Confirmed product principles
 
-- A public, transparent project repository; never commit passwords, API keys, signing keys, private user data, or production secrets.
-- Arabic and English from the first release, with additional languages supported by the architecture.
-- Preserve the approved futuristic visual identity: electric blue, purple, cyan accents, dark navy backgrounds, and the approved RAIZA PRO logo and layouts. Visual changes require the product owner's explicit approval.
-- Free membership includes all essential platform capabilities. Paid memberships add optional benefits; they do not lock core participation behind a paywall.
-- One unified user account, with optional Creator and Business modes.
+- Public project repository for transparent development; never commit passwords, API keys, signing keys, private user data, or production secrets.
+- Android-first development with **Flutter**; prepare the mobile architecture for iOS and future web experiences.
+- Arabic and English from the first release, with architecture ready for additional languages.
+- Preserve the owner-approved futuristic visual identity. The approved logo, palette, composition, and visual character must not be changed without explicit owner approval.
+- Free membership includes all essential platform capabilities. Paid memberships add optional benefits and do not lock core participation behind a paywall.
+- One unified user account with optional Creator and Business modes.
 - Hybrid discovery: personalized recommendations plus user-controlled feeds and discovery options.
-- A unified internal virtual currency (**RAIZA COIN / RZC**) kept separate from creators' cash earnings (**RAIZA CASH**).
-- Content is available to a general audience with age-appropriate classification and safeguards.
+- One unified internal virtual currency (**RAIZA COIN / RZC**) kept separate from creators' cash earnings (**RAIZA CASH**).
+- General-audience content with age-based classification and appropriate safety controls.
+- The advertising product is deferred to a later development phase.
 
-## Initial product areas
+## Product areas
 
 1. Home video feed
 2. Discovery and search
@@ -25,16 +27,14 @@
 6. Live streaming
 7. Messenger
 8. Market
-9. Ads platform (planned for a later development phase)
+9. Ads platform (future phase)
 
-## Proposed technical direction
+## Repository structure
 
-The implementation stack is not yet locked. The initial architecture should support Android, iOS, web, secure APIs, media processing and delivery, real-time messaging, and future scale. Record the final stack decision in an Architecture Decision Record before building production services.
-
-## Repository map
-
-The repository will hold product decisions, architecture records, application code, backend services, tests, and deployment configuration as they are added.
+- `apps/mobile/` — Flutter mobile application (Android first).
+- `docs/` — product foundation and architecture decisions.
+- Future backend, web, infrastructure, and testing projects will be added after their architecture is explicitly selected.
 
 ## Development status
 
-**Stage 0 — Product and repository foundation.** The repository has been verified and the initial product foundation is being documented. No production-ready application is claimed yet.
+**Stage 1 — Mobile foundation.** Flutter is confirmed for the mobile app. The initial source scaffold is being established. This is not yet a production-ready social platform; backend services, media delivery, moderation, payments, and release pipelines remain to be implemented and tested.
