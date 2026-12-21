@@ -207,6 +207,22 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> getCreatorOverview() => _request('GET', '/creator/studio/overview');
 
+  Future<Map<String, dynamic>> listMarketplaceItems({String? query, int limit = 20, String? cursor}) =>
+      _request('GET', '/marketplace/items', query: {if (query != null && query.trim().isNotEmpty) 'q': query.trim(), 'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> createMarketplaceItem({required String title, required String description, required String priceRzc, required String mediaAssetId}) =>
+      _request('POST', '/marketplace/items', body: {'title': title, 'description': description, 'priceRzc': priceRzc, 'mediaAssetId': mediaAssetId});
+
+  Future<Map<String, dynamic>> purchaseMarketplaceItem(String itemId) {
+    final random = Random.secure();
+    final key = List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
+    return _request('POST', '/marketplace/items/$itemId/purchase', body: {'idempotencyKey': key});
+  }
+
+  Future<Map<String, dynamic>> getMarketplaceOrders() => _request('GET', '/marketplace/orders');
+
+  Future<Map<String, dynamic>> getMarketplaceDownload(String orderId) => _request('GET', '/marketplace/orders/$orderId/download');
+
   Future<Map<String, dynamic>> getWallet() => _request('GET', '/wallet');
 
   Future<Map<String, dynamic>> getWalletHistory({int limit = 20, String? cursor}) =>
