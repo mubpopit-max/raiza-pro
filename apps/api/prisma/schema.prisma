@@ -135,6 +135,9 @@ model User {
   postViews PostView[]
   marketplaceItems MarketplaceItem[] @relation("MarketplaceSeller")
   marketplaceOrders MarketplaceOrder[] @relation("MarketplaceBuyer")
+  ageBand AgeBand @default(UNKNOWN)
+  ageAssuranceStatus AgeAssuranceStatus @default(UNVERIFIED)
+  ageAssuranceUpdatedAt DateTime?
 
   @@index([status, createdAt])
 }
@@ -568,4 +571,24 @@ model MarketplaceOrder {
   walletTransaction  WalletTransaction @relation(fields: [walletTransactionId], references: [id], onDelete: Restrict)
   @@index([buyerId, createdAt, id])
   @@index([itemId, createdAt])
+}
+
+
+enum AgeBand {
+  UNKNOWN
+  AGE_13_TO_17
+  AGE_18_PLUS
+}
+
+enum AgeAssuranceStatus {
+  UNVERIFIED
+  SELF_DECLARED
+  VERIFIED
+  REJECTED
+}
+
+enum PostAgeRating {
+  ALL_AGES
+  TEEN_13_PLUS
+  ADULT_18_PLUS
 }
