@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { TokenDto } from './dto/token.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -20,13 +21,13 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Body('refreshToken') token: string) {
-    return this.auth.refresh(token);
+  refresh(@Body() dto: TokenDto) {
+    return this.auth.refresh(dto.refreshToken);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Body('refreshToken') token: string) {
-    return this.auth.logout(typeof token === 'string' ? token : '');
+  logout(@Body() dto: TokenDto) {
+    return this.auth.logout(dto.refreshToken);
   }
 }
