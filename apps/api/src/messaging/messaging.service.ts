@@ -133,7 +133,7 @@ export class MessagingService {
   }
 
   async sendMessage(userId: string, conversationId: string, dto: SendMessageDto) {
-    await this.requireMember(userId, conversationId);
+    await this.assertMember(userId, conversationId);
     const content = dto.content.trim();
     if (!content) throw new BadRequestException('Message cannot be empty');
     return this.prisma.$transaction(async (tx) => {
@@ -154,7 +154,7 @@ export class MessagingService {
   }
 
   async markRead(userId: string, conversationId: string) {
-    await this.requireMember(userId, conversationId);
+    await this.assertMember(userId, conversationId);
     await this.prisma.conversationMember.update({
       where: { conversationId_userId: { conversationId, userId } },
       data: { lastReadAt: new Date() },
