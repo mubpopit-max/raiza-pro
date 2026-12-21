@@ -31,8 +31,8 @@ This file distinguishes code committed to the repository from integrations that 
 
 - Images: JPEG, PNG, WebP; maximum 25 MiB.
 - Videos: MP4, WebM; maximum 250 MiB.
-- Upload completion validates declared MIME type, exact object size, and leading file signature before setting READY.
-- This is an upload validation baseline, not a full media pipeline. Transcoding, adaptive streaming, thumbnails, duration/dimension extraction, malware scanning, content moderation, and automated cleanup are not yet implemented.
+- Upload completion validates declared MIME type, exact object size, and leading file signature before queuing background processing. The worker sets READY only after optimized renditions are stored.
+- Images receive WebP previews/thumbnails and dimensions. Videos receive HLS variant playlists/segments and thumbnails, with duration/dimensions extracted. Malware scanning and automated media cleanup remain unimplemented.
 - Local device uploads require S3_PUBLIC_ENDPOINT to be reachable from the phone. The API uses S3_ENDPOINT for internal object operations.
 
 ## Not yet complete
@@ -44,8 +44,8 @@ This file distinguishes code committed to the repository from integrations that 
 - Creator Studio baseline: authenticated `GET /v1/creator/studio/overview` returns follower/following counts, published post count, likes, comments, unique daily post views, and recent posts. Revenue remains unmeasured and is not fabricated. Feed views are privacy-checked and deduplicated per viewer/post/UTC day.
 - Wallet baseline: separate `RZC` and `RAIZA_CASH` accounts with integer minor-unit balances, double-entry ledger records, authenticated balance/history endpoints, and idempotent RZC-only user transfers. RAIZA CASH deposits, withdrawals, redemption and settlement are intentionally unavailable until verified payment providers and compliance controls are integrated.
 - Messaging baseline: authenticated direct and group conversations, conversation list, paginated message history, send-message and mark-read endpoints. Access is checked against conversation membership; a non-member receives not-found rather than message content. An authenticated Socket.IO gateway validates access JWTs against active refresh sessions, authorizes conversation room joins, broadcasts new messages, and relays bounded WebRTC offer/answer/ICE/end signaling events. The mobile chat screen connects to this socket for incoming updates while retaining REST send/history fallback.
-- Creator Studio editing pipeline, post scheduling, view analytics, and revenue analytics; live streaming; real-time messaging, voice/video calls.
-- Wallet, RZC ledger, RAIZA CASH creator settlements, marketplace, memberships and subscriptions.
+- Creator Studio editing tools, post scheduling and revenue analytics; live streaming; voice/video call media transport and UI.
+- External payment provider integration, RAIZA CASH creator settlements, marketplace, memberships and subscriptions.
 - Age assurance, content classification/moderation, reporting, appeals, audit trails, abuse detection, admin analytics.
 - MFA/passkeys, account export/deletion, accessibility, performance/load testing, security review, backup/restore and observability.
 - End-to-end tests against PostgreSQL and MinIO, including real upload from Android device.
