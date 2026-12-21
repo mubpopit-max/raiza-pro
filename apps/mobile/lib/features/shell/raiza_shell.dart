@@ -906,6 +906,15 @@ class _ProfilePageState extends State<_ProfilePage> {
           )),
         ),
         ListTile(
+          leading: const Icon(Icons.lock_outline, color: RaizaColors.cyan),
+          title: Text(ar ? 'تغيير كلمة المرور' : 'Change password'),
+          subtitle: Text(ar ? 'تأمين الحساب وإبطال الجلسات الأخرى' : 'Secure your account and revoke other sessions'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => PasswordChangeScreen(api: widget.api, isArabic: ar),
+          )),
+        ),
+        ListTile(
           leading: const Icon(Icons.devices_outlined, color: RaizaColors.cyan),
           title: Text(ar ? 'الجلسات النشطة' : 'Active sessions'),
           subtitle: Text(ar ? 'مراجعة الأجهزة وإلغاء الجلسات' : 'Review devices and revoke sessions'),
