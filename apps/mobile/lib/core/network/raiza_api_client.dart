@@ -200,6 +200,16 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> joinCommunity(String communityId) => _request('POST', '/communities/$communityId/join');
 
+  Future<Map<String, dynamic>> getCommunityPosts(String communityId, {int limit = 20, String? cursor}) =>
+      _request('GET', '/communities/$communityId/posts', query: {
+        'limit': '$limit',
+        if (cursor != null) 'cursor': cursor,
+      });
+
+  Future<Map<String, dynamic>> createCommunityPost(String communityId, String content) =>
+      _request('POST', '/communities/$communityId/posts', body: {'content': content});
+
+
   Future<Map<String, dynamic>> getFeed({int limit = 20, String? cursor}) {
     return _request('GET', '/posts/feed', query: {
       'limit': '$limit',
