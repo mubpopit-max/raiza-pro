@@ -4,6 +4,7 @@ import { MediaService } from './media.service';
 describe('MediaService', () => {
   const prisma = {
     mediaAsset: { create: jest.fn(), delete: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    follow: { findUnique: jest.fn() },
   };
   const storage = { createUploadUrl: jest.fn(), verifyUploadedObject: jest.fn(), createReadUrl: jest.fn() };
   const service = new MediaService(prisma as any, storage as any);
@@ -28,6 +29,16 @@ describe('MediaService', () => {
     storage.verifyUploadedObject.mockResolvedValue(false);
     await expect(service.completeUpload('user-1', 'asset-1')).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.mediaAsset.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: 'REJECTED' } }));
+  });
+
+  it('does not expose restricted-profile media to non-followers', async () => {
+    prisma.mediaAsset.findFirst.mockResolvedValue({
+      id: 'asset-2', ownerId: 'creator', storageKey: 'creator/asset-2',
+      post: { authorId: 'creator', status: 'PUBLISHED', visibility: 'PUBLIC', author: { visibility: 'FOLLOWERS' } },
+    });
+    prisma.follow.findUnique.mockResolvedValue(null);
+    await expect(service.getReadUrl('stranger', 'asset-2')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(storage.createReadUrl).not.toHaveBeenCalled();
   });
 
   it('does not expose private media to another account', async () => {
