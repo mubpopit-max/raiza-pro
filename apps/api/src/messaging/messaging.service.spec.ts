@@ -17,6 +17,7 @@ describe('MessagingService', () => {
   });
 
   it('rejects a direct conversation with oneself', async () => {
+    prisma.user.findFirst.mockResolvedValue({ id: 'user-1' });
     await expect(service.createDirect('user-1', { username: 'person' })).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.conversation.create).not.toHaveBeenCalled();
   });
