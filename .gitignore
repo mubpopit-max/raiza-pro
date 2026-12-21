@@ -22,3 +22,11 @@ android/key.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Node / NestJS API
+node_modules/
+apps/api/dist/
+apps/api/coverage/
+apps/api/.env
+apps/api/.env.*
+!apps/api/.env.example
