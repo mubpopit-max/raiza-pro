@@ -114,3 +114,13 @@ This file distinguishes code committed to the repository from integrations that 
 ## Release gate
 
 Do not generate a release APK until all required product areas are implemented, integrated into the mobile app, and pass unit, integration, security, localization, performance, and stability checks. No placeholder or simulated flows should be presented as production-ready.
+
+## Community comments and threaded replies (2026-12-22)
+
+- Added a dedicated `CommunityComment` model with parent-child replies, author ownership, publication status, and indexes for post timelines and reply lookup.
+- Added a PostgreSQL migration with cascading foreign keys to the community post, author, and parent comment.
+- Added authenticated endpoints to create/list comments for a community post and delete a comment.
+- Only ACTIVE community members may comment. Replies must target a published comment on the same post. Private-community access is checked before comment operations.
+- Comment authors may delete their own comments; active community owners, admins, and moderators may moderate comments. Hidden/removed parent comments cannot receive replies.
+- Added unit tests for member-only commenting, reply-parent validation, and author deletion.
+- Fixed the TypeScript enum-array narrowing error in community post deletion authorization that had caused the previous API CI runs to fail. The new commit still requires CI verification.
