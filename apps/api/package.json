@@ -12,7 +12,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "media:worker": "node dist/media/media-worker.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -33,7 +34,10 @@
     "@aws-sdk/s3-request-presigner": "^3.800.0",
     "@nestjs/websockets": "^11.0.0",
     "@nestjs/platform-socket.io": "^11.0.0",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0",
+    "sharp": "^0.34.3"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
