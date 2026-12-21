@@ -205,6 +205,11 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getAgeAssessment() => _request('GET', '/me/age-assessment');
+
+  Future<Map<String, dynamic>> updateAgeAssessment(String ageBand) =>
+      _request('PATCH', '/me/age-assessment', body: {'ageBand': ageBand, 'confirmSelfDeclaration': true});
+
   Future<Map<String, dynamic>> getCreatorOverview() => _request('GET', '/creator/studio/overview');
 
   Future<Map<String, dynamic>> listMarketplaceItems({String? query, int limit = 20, String? cursor}) =>
