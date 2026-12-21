@@ -19,12 +19,12 @@ export class MessagingService {
   }
 
   async createDirect(userId: string, dto: CreateDirectDto) {
-    if (userId === dto.userId) throw new BadRequestException('Cannot create a direct conversation with yourself');
     const other = await this.prisma.user.findFirst({
-      where: { id: dto.userId, status: UserStatus.ACTIVE },
+      where: { username: dto.username.toLowerCase(), status: UserStatus.ACTIVE },
       select: { id: true },
     });
     if (!other) throw new NotFoundException('Account not found');
+    if (userId === other.id) throw new BadRequestException('Cannot create a direct conversation with yourself');
     const directKey = [userId, other.id].sort().join(':');
     const existing = await this.prisma.conversation.findUnique({
       where: { directKey },
