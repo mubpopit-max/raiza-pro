@@ -214,6 +214,64 @@ export class CommunitiesService {
     return { success: true };
   }
 
+  async createComment(userId: string, communityId: string, postId: string, content: string, parentId?: string) {
+    await this.requireCommunityAccess(userId, communityId);
+    const membership = await this.prisma.communityMembership.findUnique({
+      where: { communityId_userId: { communityId, userId } }, select: { status: true },
+    });
+    if (membership?.status !== CommunityMemberStatus.ACTIVE) {
+      throw new ForbiddenException('Active community membership required to comment');
+    }
+    const post = await this.prisma.communityPost.findFirst({ where: { id: postId, communityId }, select: { id: true } });
+    if (!post) throw new NotFoundException('Community post not found');
+    if (parentId) {
+      const parent = await this.prisma.communityComment.findFirst({
+        where: { id: parentId, postId, status: 'PUBLISHED' }, select: { id: true },
+      });
+      if (!parent) throw new NotFoundException('Parent comment not found');
+    }
+    return this.prisma.communityComment.create({
+      data: { postId, authorId: userId, content: content.trim(), parentId: parentId ?? null },
+      select: { id: true, postId: true, parentId: true, content: true, createdAt: true,
+        author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+  }
+
+  async listComments(userId: string, communityId: string, postId: string, query: CommunityQueryDto) {
+    await this.requireCommunityAccess(userId, communityId);
+    const post = await this.prisma.communityPost.findFirst({ where: { id: postId, communityId }, select: { id: true } });
+    if (!post) throw new NotFoundException('Community post not found');
+    const rows = await this.prisma.communityComment.findMany({
+      where: { postId, status: 'PUBLISHED' },
+      take: query.limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, postId: true, parentId: true, content: true, createdAt: true,
+        author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+    const more = rows.length > query.limit;
+    const items = more ? rows.slice(0, query.limit) : rows;
+    return { items, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
+  }
+
+  async deleteComment(userId: string, communityId: string, commentId: string) {
+    await this.requireCommunityAccess(userId, communityId);
+    const comment = await this.prisma.communityComment.findFirst({
+      where: { id: commentId, post: { communityId } }, select: { id: true, authorId: true },
+    });
+    if (!comment) throw new NotFoundException('Community comment not found');
+    if (comment.authorId !== userId) {
+      const membership = await this.prisma.communityMembership.findUnique({
+        where: { communityId_userId: { communityId, userId } }, select: { role: true, status: true },
+      });
+      const canModerate = membership?.status === CommunityMemberStatus.ACTIVE &&
+        ([CommunityMemberRole.OWNER, CommunityMemberRole.ADMIN, CommunityMemberRole.MODERATOR] as CommunityMemberRole[]).includes(membership.role);
+      if (!canModerate) throw new ForbiddenException('Only the author or community moderators can delete this comment');
+    }
+    await this.prisma.communityComment.delete({ where: { id: commentId } });
+    return { success: true };
+  }
+
   async listPosts(userId: string, communityId: string, query: CommunityQueryDto) {
     await this.requireCommunityAccess(userId, communityId);
     const rows = await this.prisma.communityPost.findMany({
