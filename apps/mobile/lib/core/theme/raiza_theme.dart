@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 /// Centralized brand tokens. Values are implementation tokens for the first
@@ -38,7 +40,7 @@ abstract final class RaizaTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: RaizaColors.surface,
-        indicatorColor: RaizaColors.electricBlue.withOpacity(0.22),
+        indicatorColor: RaizaColors.electricBlue.withValues(alpha: 0.22),
         labelTextStyle: const WidgetStatePropertyAll(
           TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
         ),
