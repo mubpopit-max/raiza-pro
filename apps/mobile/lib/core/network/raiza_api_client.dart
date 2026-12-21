@@ -112,6 +112,18 @@ class RaizaApiClient {
       throw RaizaApiException('Media upload failed (${uploaded.statusCode})', statusCode: uploaded.statusCode);
     }
     await _request('POST', '/media/${asset['id']}/complete');
+    final stopwatch = Stopwatch()..start();
+    while (true) {
+      final status = await _request('GET', '/media/${asset['id']}/status');
+      if (status['status'] == 'READY') break;
+      if (status['status'] == 'REJECTED' || (status['processingJob'] as Map?)?['status'] == 'FAILED') {
+        throw const RaizaApiException('Media processing failed');
+      }
+      if (stopwatch.elapsed > const Duration(minutes: 5)) {
+        throw const RaizaApiException('Media is still processing. Try again later.');
+      }
+      await Future.delayed(const Duration(seconds: 2));
+    }
     return _request('POST', '/posts', body: {
       'content': content,
       'mediaAssetId': asset['id'],
