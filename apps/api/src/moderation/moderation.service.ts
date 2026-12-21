@@ -128,8 +128,8 @@ export class ModerationService {
   private assertActionMatchesTarget(targetType: ReportTargetType, action: ModerationAction) {
     if (action === ModerationAction.DISMISS_REPORT) return;
     const valid =
-      (targetType === ReportTargetType.POST && [ModerationAction.HIDE_POST, ModerationAction.REMOVE_POST, ModerationAction.RESTORE_POST].includes(action)) ||
-      (targetType === ReportTargetType.COMMENT && [ModerationAction.HIDE_COMMENT, ModerationAction.REMOVE_COMMENT].includes(action)) ||
+      (targetType === ReportTargetType.POST && ([ModerationAction.HIDE_POST, ModerationAction.REMOVE_POST, ModerationAction.RESTORE_POST] as ModerationAction[]).includes(action)) ||
+      (targetType === ReportTargetType.COMMENT && ([ModerationAction.HIDE_COMMENT, ModerationAction.REMOVE_COMMENT] as ModerationAction[]).includes(action)) ||
       (targetType === ReportTargetType.USER && action === ModerationAction.SUSPEND_USER);
     if (!valid) throw new BadRequestException('This moderation action does not match the report target type');
   }
