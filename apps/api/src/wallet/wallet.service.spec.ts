@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { WalletAsset, WalletEntryDirection, WalletTransactionType } from '@prisma/client';
 import { WalletService } from './wallet.service';
 
@@ -53,6 +53,18 @@ describe('WalletService', () => {
         { transactionId: 'transaction-1', accountId: 'recipient-account', direction: WalletEntryDirection.CREDIT, amount: 250n },
       ],
     });
+  });
+
+  it('rejects reuse of an idempotency key for a different recipient or amount', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-id', username: 'receiver', status: 'ACTIVE' });
+    tx.walletTransaction.findUnique.mockResolvedValue({
+      id: 'prior-transaction', asset: WalletAsset.RZC, amount: 250n,
+      type: WalletTransactionType.TRANSFER, targetUserId: 'another-recipient',
+    });
+    await expect(service.transferRzc('sender-id', {
+      recipientUsername: 'receiver', amount: '250', idempotencyKey: 'request-key-12345678',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.walletAccount.updateMany).not.toHaveBeenCalled();
   });
 
   it('does not allow a transfer when the sender balance is insufficient', async () => {
