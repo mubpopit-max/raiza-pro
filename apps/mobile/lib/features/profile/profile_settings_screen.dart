@@ -152,3 +152,60 @@ class _SessionsScreenState extends State<SessionsScreen> {
     );
   }
 }
+
+class PasswordChangeScreen extends StatefulWidget {
+  const PasswordChangeScreen({required this.api, required this.isArabic, super.key});
+  final RaizaApiClient api;
+  final bool isArabic;
+
+  @override
+  State<PasswordChangeScreen> createState() => _PasswordChangeScreenState();
+}
+
+class _PasswordChangeScreenState extends State<PasswordChangeScreen> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_next.text.length < 12 || _next.text != _confirm.text) {
+      setState(() => _error = widget.isArabic ? 'تأكد من تطابق كلمة المرور الجديدة وأنها 12 محرفاً على الأقل.' : 'Confirm the new password; it must be at least 12 characters.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await widget.api.changePassword(currentPassword: _current.text, newPassword: _next.text);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.isArabic ? 'تم تغيير كلمة المرور وإبطال الجلسات الأخرى.' : 'Password changed; other sessions were revoked.')));
+    } catch (error) {
+      if (mounted) { setState(() => _error = error.toString()); }
+    } finally {
+      if (mounted) { setState(() => _busy = false); }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'تغيير كلمة المرور' : 'Change password')),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        TextField(controller: _current, obscureText: true, decoration: InputDecoration(labelText: ar ? 'كلمة المرور الحالية' : 'Current password')),
+        TextField(controller: _next, obscureText: true, decoration: InputDecoration(labelText: ar ? 'كلمة المرور الجديدة' : 'New password')),
+        TextField(controller: _confirm, obscureText: true, decoration: InputDecoration(labelText: ar ? 'تأكيد كلمة المرور الجديدة' : 'Confirm new password')),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: Colors.redAccent))),
+        const SizedBox(height: 20),
+        FilledButton(onPressed: _busy ? null : _save, child: _busy ? const CircularProgressIndicator() : Text(ar ? 'تحديث كلمة المرور' : 'Update password')),
+      ]),
+    );
+  }
+}
