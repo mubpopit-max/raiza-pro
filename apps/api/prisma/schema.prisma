@@ -217,6 +217,7 @@ model Post {
   visibility   PostVisibility @default(PUBLIC)
   status       PostStatus     @default(PUBLISHED)
   commentsEnabled Boolean     @default(true)
+  ageRating      PostAgeRating @default(ALL_AGES)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   author       User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
