@@ -41,8 +41,8 @@ describe('MessagingService', () => {
     prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
     prisma.$transaction.mockImplementation(async (callback: (tx: typeof prisma) => unknown) => callback({
       ...prisma,
-      message: { create: jest.fn().mockResolvedValue({ id: 'message-1', content: 'Hello' }) },
-      conversation: { update: jest.fn().mockResolvedValue({}) },
+      message: { ...prisma.message, create: jest.fn().mockResolvedValue({ id: 'message-1', content: 'Hello' }) },
+      conversation: { ...prisma.conversation, update: jest.fn().mockResolvedValue({}) },
     }));
     await expect(service.sendMessage('user-1', 'conversation-1', { content: ' Hello ' }))
       .resolves.toMatchObject({ id: 'message-1', content: 'Hello' });
