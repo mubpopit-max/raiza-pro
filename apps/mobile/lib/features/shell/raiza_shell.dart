@@ -15,6 +15,7 @@ import '../messaging/messages_screen.dart';
 import '../marketplace/marketplace_screen.dart';
 import '../age_assurance/age_assessment_screen.dart';
 import '../admin_analytics/admin_analytics_screen.dart';
+import '../moderation/moderation_screen.dart';
 
 class RaizaShell extends StatefulWidget {
   const RaizaShell({
@@ -874,6 +875,16 @@ class _ProfilePageState extends State<_ProfilePage> {
         Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 24),
         ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(ar ? 'حالة الحساب' : 'Account status'), subtitle: Text((user['status'] ?? (ar ? 'نشط' : 'Active')).toString())),
+        if (user['role'] == 'ADMIN' || user['role'] == 'MODERATOR')
+          ListTile(
+            leading: const Icon(Icons.shield_outlined, color: RaizaColors.cyan),
+            title: Text(ar ? 'مراجعة المحتوى' : 'Content moderation'),
+            subtitle: Text(ar ? 'مراجعة إشارات البريد المزعج الآلية' : 'Review automated spam signals'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ModerationScreen(api: widget.api, isArabic: ar),
+            )),
+          ),
         if (user['role'] == 'ADMIN')
           ListTile(
             leading: const Icon(Icons.admin_panel_settings_outlined, color: RaizaColors.cyan),
