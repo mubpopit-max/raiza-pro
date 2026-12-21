@@ -68,6 +68,11 @@ export class MarketplaceService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const currentItem = await tx.marketplaceItem.findFirst({
+          where: { id: item.id, status: MarketplaceItemStatus.ACTIVE },
+          select: { id: true, sellerId: true, priceRzc: true },
+        });
+        if (!currentItem) throw new NotFoundException('Marketplace item is no longer available');
         const previous = await tx.walletTransaction.findUnique({
           where: { actorUserId_idempotencyKey: { actorUserId: buyerId, idempotencyKey: dto.idempotencyKey } },
           select: { id: true, type: true, asset: true, amount: true, targetUserId: true },
@@ -78,7 +83,7 @@ export class MarketplaceService {
             select: { id: true, itemId: true, status: true, priceRzc: true },
           });
           if (previous.type !== WalletTransactionType.PURCHASE || previous.asset !== WalletAsset.RZC ||
-              previous.amount !== item.priceRzc || previous.targetUserId !== item.sellerId || !priorOrder || priorOrder.itemId !== item.id) {
+              previous.amount !== currentItem.priceRzc || previous.targetUserId !== currentItem.sellerId || !priorOrder || priorOrder.itemId !== currentItem.id) {
             throw new ConflictException('Idempotency key was already used for another operation');
           }
           return { orderId: priorOrder.id, status: priorOrder.status, priceRzc: priorOrder.priceRzc.toString(), alreadyProcessed: true };
@@ -91,44 +96,44 @@ export class MarketplaceService {
           select: { id: true },
         });
         const sellerAccount = await tx.walletAccount.upsert({
-          where: { userId_asset: { userId: item.sellerId, asset: WalletAsset.RZC } },
-          create: { userId: item.sellerId, asset: WalletAsset.RZC },
+          where: { userId_asset: { userId: currentItem.sellerId, asset: WalletAsset.RZC } },
+          create: { userId: currentItem.sellerId, asset: WalletAsset.RZC },
           update: {},
           select: { id: true },
         });
         const debit = await tx.walletAccount.updateMany({
-          where: { id: buyerAccount.id, balance: { gte: item.priceRzc } },
-          data: { balance: { decrement: item.priceRzc } },
+          where: { id: buyerAccount.id, balance: { gte: currentItem.priceRzc } },
+          data: { balance: { decrement: currentItem.priceRzc } },
         });
         if (!debit.count) throw new BadRequestException('Insufficient RZC balance');
 
         await tx.walletAccount.update({
           where: { id: sellerAccount.id },
-          data: { balance: { increment: item.priceRzc } },
+          data: { balance: { increment: currentItem.priceRzc } },
         });
         const walletTransaction = await tx.walletTransaction.create({
           data: {
             actorUserId: buyerId,
-            targetUserId: item.sellerId,
+            targetUserId: currentItem.sellerId,
             idempotencyKey: dto.idempotencyKey,
             type: WalletTransactionType.PURCHASE,
             asset: WalletAsset.RZC,
-            amount: item.priceRzc,
+            amount: currentItem.priceRzc,
           },
           select: { id: true },
         });
         await tx.walletEntry.createMany({
           data: [
-            { transactionId: walletTransaction.id, accountId: buyerAccount.id, direction: WalletEntryDirection.DEBIT, amount: item.priceRzc },
-            { transactionId: walletTransaction.id, accountId: sellerAccount.id, direction: WalletEntryDirection.CREDIT, amount: item.priceRzc },
+            { transactionId: walletTransaction.id, accountId: buyerAccount.id, direction: WalletEntryDirection.DEBIT, amount: currentItem.priceRzc },
+            { transactionId: walletTransaction.id, accountId: sellerAccount.id, direction: WalletEntryDirection.CREDIT, amount: currentItem.priceRzc },
           ],
         });
         const order = await tx.marketplaceOrder.create({
           data: {
             buyerId,
-            itemId: item.id,
+            itemId: currentItem.id,
             walletTransactionId: walletTransaction.id,
-            priceRzc: item.priceRzc,
+            priceRzc: currentItem.priceRzc,
             status: MarketplaceOrderStatus.PAID,
           },
           select: { id: true, status: true, priceRzc: true, createdAt: true },
