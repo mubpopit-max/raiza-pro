@@ -16,6 +16,7 @@ import { CreatorStudioModule } from './creator-studio/creator-studio.module';
 import { WalletModule } from './wallet/wallet.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
+import { AgeAssuranceModule } from './age-assurance/age-assurance.module';
 
 function validateEnvironment(config: Record<string, unknown>) {
   const access = String(config.JWT_ACCESS_SECRET ?? '');
@@ -43,6 +44,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     WalletModule,
     MessagingModule,
     MarketplaceModule,
+    AgeAssuranceModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
