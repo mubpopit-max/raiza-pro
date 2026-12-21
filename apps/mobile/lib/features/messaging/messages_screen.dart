@@ -160,6 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _composer = TextEditingController();
   late Future<Map<String, dynamic>> _messages;
   bool _sending = false;
+  String? _myUserId;
   socket_io.Socket? _socket;
 
   @override
@@ -167,6 +168,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _messages = widget.api.getMessages(widget.conversationId);
     widget.api.markConversationRead(widget.conversationId);
+    widget.api.getProfile().then((profile) { if (mounted) setState(() => _myUserId = profile['id']?.toString()); });
     _connectRealtime();
   }
 
@@ -197,6 +199,58 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => _messages = widget.api.getMessages(widget.conversationId));
     await _messages;
     await widget.api.markConversationRead(widget.conversationId);
+  }
+
+  Future<void> _messageActions(Map<String, dynamic> message) async {
+    if (_myUserId == null || message['senderId']?.toString() != _myUserId) return;
+    final ar = widget.isArabic;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.edit_outlined), title: Text(ar ? 'تعديل الرسالة' : 'Edit message'),
+          onTap: () => Navigator.pop(context, 'edit')),
+        ListTile(leading: const Icon(Icons.delete_outline, color: Colors.red), title: Text(ar ? 'حذف الرسالة' : 'Delete message'),
+          onTap: () => Navigator.pop(context, 'delete')),
+      ])),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'edit') {
+      final editor = TextEditingController(text: message['content']?.toString() ?? '');
+      final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: Text(ar ? 'تعديل الرسالة' : 'Edit message'),
+        content: TextField(controller: editor, autofocus: true, maxLength: 4000, minLines: 1, maxLines: 5),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(ar ? 'حفظ' : 'Save')),
+        ],
+      ));
+      if (accepted == true && editor.text.trim().isNotEmpty) {
+        try {
+          await widget.api.editMessage(widget.conversationId, message['id'].toString(), editor.text.trim());
+          await _reload();
+        } catch (error) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+        }
+      }
+      editor.dispose();
+    } else if (action == 'delete') {
+      final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: Text(ar ? 'حذف الرسالة؟' : 'Delete message?'),
+        content: Text(ar ? 'لن تظهر الرسالة بعد حذفها.' : 'This message will no longer be visible.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(ar ? 'حذف' : 'Delete')),
+        ],
+      ));
+      if (accepted == true) {
+        try {
+          await widget.api.deleteMessage(widget.conversationId, message['id'].toString());
+          await _reload();
+        } catch (error) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+        }
+      }
+    }
   }
 
   Future<void> _send() async {
@@ -239,7 +293,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     final sender = Map<String, dynamic>.from(message['sender'] as Map? ?? {});
                     return Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Container(
+                      child: GestureDetector(
+                        onLongPress: () => _messageActions(message),
+                        child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 5),
                         padding: const EdgeInsets.all(12),
                         constraints: const BoxConstraints(maxWidth: 320),
@@ -248,7 +304,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text((sender['displayName'] ?? sender['username'] ?? '').toString(), style: const TextStyle(color: RaizaColors.cyan, fontSize: 12)),
                           const SizedBox(height: 4),
                           Text((message['content'] ?? '').toString()),
+                          if (message['editedAt'] != null) Text(ar ? 'تم التعديل' : 'Edited', style: const TextStyle(fontSize: 10, color: RaizaColors.cyan)),
                         ]),
+                      ),
                       ),
                     );
                   },
