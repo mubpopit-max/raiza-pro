@@ -91,13 +91,24 @@ export class ModerationService {
         case ModerationAction.REMOVE_COMMENT:
           await tx.comment.update({ where: { id: report.targetId }, data: { status: CommentStatus.REMOVED } });
           break;
-        case ModerationAction.SUSPEND_USER:
+        case ModerationAction.SUSPEND_USER: {
+          if (report.targetId === moderatorId) throw new ForbiddenException('You cannot suspend your own account');
+          const targetUser = await tx.user.findUnique({
+            where: { id: report.targetId },
+            select: { role: true, status: true },
+          });
+          if (!targetUser) throw new NotFoundException('Account not found');
+          if ((targetUser.role === AccountRole.ADMIN || targetUser.role === AccountRole.MODERATOR) && role !== AccountRole.ADMIN) {
+            throw new ForbiddenException('Only an administrator can suspend a moderator or administrator');
+          }
+          if (targetUser.status === UserStatus.DELETED) throw new BadRequestException('Deleted accounts cannot be suspended');
           await tx.user.update({ where: { id: report.targetId }, data: { status: UserStatus.SUSPENDED } });
           await tx.refreshSession.updateMany({
             where: { userId: report.targetId, revokedAt: null },
             data: { revokedAt: new Date() },
           });
           break;
+        }
         case ModerationAction.DISMISS_REPORT:
           break;
       }
