@@ -6,7 +6,7 @@ describe('CommunitiesService discussions', () => {
   const prisma = {
     community: { findUnique: jest.fn() },
     communityMembership: { findUnique: jest.fn() },
-    communityPost: { create: jest.fn(), findMany: jest.fn() },
+    communityPost: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
   };
   let service: CommunitiesService;
 
@@ -43,6 +43,25 @@ describe('CommunitiesService discussions', () => {
     await expect(service.listPosts('outsider', 'private-1', { limit: 20 } as never))
       .rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.communityPost.findMany).not.toHaveBeenCalled();
+  });
+
+  it('allows an author to delete their own community post', async () => {
+    prisma.community.findUnique.mockResolvedValue({ id: 'community-1', visibility: CommunityVisibility.PUBLIC });
+    prisma.communityPost.findFirst.mockResolvedValue({ id: 'post-1', authorId: 'author-1' });
+    prisma.communityPost.delete.mockResolvedValue({ id: 'post-1' });
+
+    await expect(service.deletePost('author-1', 'community-1', 'post-1')).resolves.toEqual({ success: true });
+    expect(prisma.communityPost.delete).toHaveBeenCalledWith({ where: { id: 'post-1' } });
+  });
+
+  it('prevents unrelated members from deleting another member post', async () => {
+    prisma.community.findUnique.mockResolvedValue({ id: 'community-1', visibility: CommunityVisibility.PUBLIC });
+    prisma.communityPost.findFirst.mockResolvedValue({ id: 'post-1', authorId: 'author-1' });
+    prisma.communityMembership.findUnique.mockResolvedValue({ role: 'MEMBER', status: CommunityMemberStatus.ACTIVE });
+
+    await expect(service.deletePost('other-user', 'community-1', 'post-1'))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.communityPost.delete).not.toHaveBeenCalled();
   });
 
   it('returns a cursor-paginated discussion feed to an active private-community member', async () => {
