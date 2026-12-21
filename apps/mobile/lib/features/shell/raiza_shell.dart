@@ -54,10 +54,12 @@ class _RaizaShellState extends State<RaizaShell> {
         await _api.clearTokens();
       }
     }
-    if (mounted) setState(() {
-      _signedIn = valid;
-      _checkingSession = false;
-    });
+    if (mounted) {
+      setState(() {
+        _signedIn = valid;
+        _checkingSession = false;
+      });
+    }
   }
 
   void _onLogin() {
@@ -68,10 +70,12 @@ class _RaizaShellState extends State<RaizaShell> {
     try {
       await _api.logout();
     } finally {
-      if (mounted) setState(() {
-        _signedIn = false;
-        _selectedIndex = 0;
-      });
+      if (mounted) {
+        setState(() {
+          _signedIn = false;
+          _selectedIndex = 0;
+        });
+      }
     }
   }
 
