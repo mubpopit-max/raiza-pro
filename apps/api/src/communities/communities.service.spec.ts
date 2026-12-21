@@ -7,6 +7,7 @@ describe('CommunitiesService discussions', () => {
     community: { findUnique: jest.fn() },
     communityMembership: { findUnique: jest.fn() },
     communityPost: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
+    communityComment: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
   };
   let service: CommunitiesService;
 
@@ -62,6 +63,50 @@ describe('CommunitiesService discussions', () => {
     await expect(service.deletePost('other-user', 'community-1', 'post-1'))
       .rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.communityPost.delete).not.toHaveBeenCalled();
+  });
+
+  it('allows active members to create top-level comments and replies', async () => {
+    prisma.community.findUnique.mockResolvedValue({ id: 'community-1', visibility: CommunityVisibility.PUBLIC });
+    prisma.communityMembership.findUnique.mockResolvedValue({ status: CommunityMemberStatus.ACTIVE });
+    prisma.communityPost.findFirst.mockResolvedValue({ id: 'post-1' });
+    prisma.communityComment.findFirst.mockResolvedValue({ id: 'parent-1' });
+    prisma.communityComment.create.mockResolvedValue({ id: 'reply-1', parentId: 'parent-1', content: 'Reply' });
+
+    const result = await service.createComment('member-1', 'community-1', 'post-1', ' Reply ', 'parent-1');
+
+    expect(result).toEqual({ id: 'reply-1', parentId: 'parent-1', content: 'Reply' });
+    expect(prisma.communityComment.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: { postId: 'post-1', authorId: 'member-1', content: 'Reply', parentId: 'parent-1' },
+    }));
+  });
+
+  it('rejects comments from non-members even in public communities', async () => {
+    prisma.community.findUnique.mockResolvedValue({ id: 'community-1', visibility: CommunityVisibility.PUBLIC });
+    prisma.communityMembership.findUnique.mockResolvedValue(null);
+
+    await expect(service.createComment('outsider', 'community-1', 'post-1', 'Comment'))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.communityComment.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects replies whose parent comment belongs to another post or is hidden', async () => {
+    prisma.community.findUnique.mockResolvedValue({ id: 'community-1', visibility: CommunityVisibility.PUBLIC });
+    prisma.communityMembership.findUnique.mockResolvedValue({ status: CommunityMemberStatus.ACTIVE });
+    prisma.communityPost.findFirst.mockResolvedValue({ id: 'post-1' });
+    prisma.communityComment.findFirst.mockResolvedValue(null);
+
+    await expect(service.createComment('member-1', 'community-1', 'post-1', 'Reply', 'foreign-parent'))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communityComment.create).not.toHaveBeenCalled();
+  });
+
+  it('allows authors to delete their own community comments', async () => {
+    prisma.community.findUnique.mockResolvedValue({ id: 'community-1', visibility: CommunityVisibility.PUBLIC });
+    prisma.communityComment.findFirst.mockResolvedValue({ id: 'comment-1', authorId: 'author-1' });
+    prisma.communityComment.delete.mockResolvedValue({ id: 'comment-1' });
+
+    await expect(service.deleteComment('author-1', 'community-1', 'comment-1')).resolves.toEqual({ success: true });
+    expect(prisma.communityComment.delete).toHaveBeenCalledWith({ where: { id: 'comment-1' } });
   });
 
   it('returns a cursor-paginated discussion feed to an active private-community member', async () => {
