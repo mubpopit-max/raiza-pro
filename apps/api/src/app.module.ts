@@ -7,9 +7,18 @@ import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { ProfileModule } from './profile/profile.module';
 
+function validateEnvironment(config: Record<string, unknown>) {
+  const access = String(config.JWT_ACCESS_SECRET ?? '');
+  const refresh = String(config.JWT_REFRESH_SECRET ?? '');
+  if (access.length < 32 || refresh.length < 32 || access === refresh) {
+    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different random secrets of at least 32 characters');
+  }
+  return config;
+}
+
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env', validate: validateEnvironment }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     PrismaModule,
     AuthModule,
