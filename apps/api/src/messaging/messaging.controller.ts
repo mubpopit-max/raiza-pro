@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import { CreateDirectDto } from './dto/create-direct.dto';
+import { CreateGroupDto } from './dto/create-group.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { MessagingService } from './messaging.service';
@@ -15,6 +16,11 @@ export class MessagingController {
   @Post('direct')
   createDirect(@Req() req: AuthenticatedRequest, @Body() dto: CreateDirectDto) {
     return this.messaging.createDirect(req.user.sub, dto);
+  }
+
+  @Post('groups')
+  createGroup(@Req() req: AuthenticatedRequest, @Body() dto: CreateGroupDto) {
+    return this.messaging.createGroup(req.user.sub, dto);
   }
 
   @Get('conversations')
