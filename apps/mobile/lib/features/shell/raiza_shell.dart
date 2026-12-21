@@ -60,7 +60,7 @@ class _RaizaShellState extends State<RaizaShell> {
   }
 
   void _onLogin() {
-    if (mounted) setState(() => _signedIn = true);
+    if (mounted) { setState(() => _signedIn = true); }
   }
 
   Future<void> _logout() async {
@@ -167,7 +167,7 @@ class _LoginPanelState extends State<_LoginPanel> {
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) { setState(() => _busy = false); }
     }
   }
 
@@ -240,7 +240,7 @@ class _FeedPageState extends State<_FeedPage> {
       future: _feed,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
+        if (snapshot.hasError) { return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar); }
         final items = (snapshot.data?['items'] as List<dynamic>? ?? []);
         if (items.isEmpty) return RefreshIndicator(onRefresh: _reload, child: ListView(children: [const SizedBox(height: 100), Icon(Icons.dynamic_feed_outlined, size: 52, color: RaizaColors.cyan), const SizedBox(height: 16), Center(child: Text(ar ? 'لا توجد منشورات بعد. ابدأ بنشر أول محتوى.' : 'No posts yet. Create the first post.'))]));
         return RefreshIndicator(
@@ -266,11 +266,11 @@ class _FeedPageState extends State<_FeedPage> {
                     if (media != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(ar ? 'مرفق وسائط: العرض داخل التطبيق قيد الربط.' : 'Media attachment: in-app playback integration is pending.', style: Theme.of(context).textTheme.bodySmall)),
                     const Divider(height: 24),
                     Row(children: [
-                      Icon(Icons.favorite_border, size: 18, color: RaizaColors.cyan),
+                      const Icon(Icons.favorite_border, size: 18, color: RaizaColors.cyan),
                       const SizedBox(width: 6),
                       Text('${counts['reactions'] ?? 0}'),
                       const SizedBox(width: 18),
-                      Icon(Icons.mode_comment_outlined, size: 18, color: RaizaColors.cyan),
+                      const Icon(Icons.mode_comment_outlined, size: 18, color: RaizaColors.cyan),
                       const SizedBox(width: 6),
                       Text('${counts['comments'] ?? 0}'),
                       const Spacer(),
