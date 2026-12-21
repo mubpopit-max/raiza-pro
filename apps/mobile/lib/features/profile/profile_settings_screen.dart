@@ -54,11 +54,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     setState(() { _saving = true; _error = null; });
     try {
       await widget.api.updateProfile(displayName: _displayName.text.trim(), bio: _bio.text.trim(), visibility: _visibility);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.isArabic ? 'تم حفظ الملف الشخصي.' : 'Profile saved.')));
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.isArabic ? 'تم حفظ الملف الشخصي.' : 'Profile saved.'))); }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) { setState(() => _error = error.toString()); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) { setState(() => _saving = false); }
     }
   }
 
@@ -116,7 +116,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
       await widget.api.revokeSession(id);
       await _reload();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
     }
   }
 
