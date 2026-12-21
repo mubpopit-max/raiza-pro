@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { FollowStatus, MediaKind, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
+import { FollowStatus, MediaJobStatus, MediaKind, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { StorageService } from './storage.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
@@ -49,7 +49,7 @@ export class MediaService {
     });
     if (!asset) throw new NotFoundException('Media asset not found');
     if (asset.status !== MediaStatus.PENDING_UPLOAD) {
-      if (asset.status === MediaStatus.READY) return { id: asset.id, status: asset.status };
+      if (asset.status === MediaStatus.READY || asset.status === MediaStatus.PROCESSING) return { id: asset.id, status: asset.status };
       throw new BadRequestException('Media upload is not awaiting completion');
     }
     if (!asset.uploadExpiresAt || asset.uploadExpiresAt <= new Date()) {
@@ -62,10 +62,29 @@ export class MediaService {
     }
     const updated = await this.prisma.mediaAsset.update({
       where: { id: asset.id },
-      data: { status: MediaStatus.READY, uploadExpiresAt: null },
+      data: {
+        status: MediaStatus.PROCESSING,
+        uploadExpiresAt: null,
+        processingJob: { create: { status: MediaJobStatus.QUEUED } },
+      },
       select: { id: true, kind: true, status: true, mimeType: true, sizeBytes: true },
     });
     return { ...updated, sizeBytes: updated.sizeBytes.toString() };
+  }
+
+  async getStatus(userId: string, assetId: string) {
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: { id: assetId, ownerId: userId },
+      select: {
+        id: true,
+        kind: true,
+        status: true,
+        processingJob: { select: { status: true, attempts: true, lastError: true, completedAt: true } },
+        renditions: { select: { kind: true, name: true, mimeType: true, width: true, height: true, bitrate: true } },
+      },
+    });
+    if (!asset) throw new NotFoundException('Media asset not found');
+    return asset;
   }
 
   async getReadUrl(userId: string, assetId: string) {
