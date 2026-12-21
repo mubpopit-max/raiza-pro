@@ -28,6 +28,31 @@ enum ProfileVisibility {
   PRIVATE
 }
 
+enum PostVisibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+enum PostStatus {
+  PUBLISHED
+  HIDDEN
+  REMOVED
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+enum MediaStatus {
+  PENDING_UPLOAD
+  UPLOADED
+  PROCESSING
+  READY
+  REJECTED
+}
+
 model User {
   id              String           @id @default(uuid()) @db.Uuid
   username        String           @unique @db.VarChar(30)
@@ -46,6 +71,9 @@ model User {
   sessions        RefreshSession[]
   verificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  posts           Post[]
+  comments        Comment[]
+  postReactions   PostReaction[]
 
   @@index([status, createdAt])
 }
@@ -91,4 +119,71 @@ model PasswordResetToken {
 
   @@index([userId, usedAt])
   @@index([expiresAt])
+}
+
+model MediaAsset {
+  id          String      @id @default(uuid()) @db.Uuid
+  ownerId     String      @db.Uuid
+  kind        MediaKind
+  status      MediaStatus @default(PENDING_UPLOAD)
+  storageKey  String      @unique @db.VarChar(512)
+  mimeType    String      @db.VarChar(120)
+  sizeBytes   BigInt
+  checksum    String?     @db.VarChar(128)
+  width       Int?
+  height      Int?
+  durationMs  Int?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  owner       User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  post        Post?
+  @@index([ownerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Post {
+  id           String         @id @default(uuid()) @db.Uuid
+  authorId     String         @db.Uuid
+  mediaAssetId String?        @unique @db.Uuid
+  content      String         @default("") @db.VarChar(2200)
+  visibility   PostVisibility @default(PUBLIC)
+  status       PostStatus     @default(PUBLISHED)
+  commentsEnabled Boolean     @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  author       User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  mediaAsset   MediaAsset?    @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  comments     Comment[]
+  reactions    PostReaction[]
+  @@index([status, visibility, createdAt, id])
+  @@index([authorId, createdAt, id])
+}
+
+model Comment {
+  id        String    @id @default(uuid()) @db.Uuid
+  postId    String    @db.Uuid
+  authorId  String    @db.Uuid
+  parentId  String?   @db.Uuid
+  content   String    @db.VarChar(1000)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  @@index([postId, createdAt, id])
+  @@index([authorId, createdAt])
+  @@index([parentId, createdAt])
+}
+
+model PostReaction {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  type      String   @default("LIKE") @db.VarChar(20)
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([postId, userId])
+  @@index([postId, createdAt])
 }
