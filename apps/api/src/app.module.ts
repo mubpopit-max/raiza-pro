@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { ProfileModule } from './profile/profile.module';
+import { PostsModule } from './posts/posts.module';
 
 function validateEnvironment(config: Record<string, unknown>) {
   const access = String(config.JWT_ACCESS_SECRET ?? '');
@@ -23,6 +24,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     PrismaModule,
     AuthModule,
     ProfileModule,
+    PostsModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
