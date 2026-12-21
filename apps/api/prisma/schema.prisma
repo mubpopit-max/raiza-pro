@@ -134,6 +134,7 @@ model MediaAsset {
   width       Int?
   height      Int?
   durationMs  Int?
+  uploadExpiresAt DateTime?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   owner       User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
