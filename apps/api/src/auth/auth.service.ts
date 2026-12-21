@@ -30,8 +30,10 @@ export class AuthService {
     const tokenHash = this.digest(token);
     const expiresAt = new Date(Date.now() + (kind === 'verify' ? 24 : 1) * 60 * 60 * 1000);
     if (kind === 'verify') {
+      await this.prisma.emailVerificationToken.deleteMany({ where: { userId, usedAt: null } });
       await this.prisma.emailVerificationToken.create({ data: { userId, tokenHash, expiresAt } });
     } else {
+      await this.prisma.passwordResetToken.deleteMany({ where: { userId, usedAt: null } });
       await this.prisma.passwordResetToken.create({ data: { userId, tokenHash, expiresAt } });
     }
     try {
@@ -237,7 +239,23 @@ export class AuthService {
     return { success: true };
   }
 
-  async getSessions(userId: string) {\n    return this.prisma.refreshSession.findMany({\n      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },\n      orderBy: { createdAt: 'desc' },\n      select: { id: true, deviceName: true, userAgent: true, ipAddress: true, createdAt: true, expiresAt: true },\n    });\n  }\n\n  async revokeSession(userId: string, sessionId: string) {\n    const result = await this.prisma.refreshSession.updateMany({\n      where: { id: sessionId, userId, revokedAt: null },\n      data: { revokedAt: new Date() },\n    });\n    return { success: result.count === 1 };\n  }\n\n  async getProfile(userId: string) {
+  async getSessions(userId: string) {
+    return this.prisma.refreshSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, deviceName: true, userAgent: true, ipAddress: true, createdAt: true, expiresAt: true },
+    });
+  }
+
+  async revokeSession(userId: string, sessionId: string) {
+    const result = await this.prisma.refreshSession.updateMany({
+      where: { id: sessionId, userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { success: result.count === 1 };
+  }
+
+  async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, username: true, displayName: true, bio: true, avatarUrl: true, visibility: true, createdAt: true },
