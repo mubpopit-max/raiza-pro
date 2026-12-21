@@ -15,6 +15,10 @@ const postInclude = {
 export class PostsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private serializePost<T extends { mediaAsset: { sizeBytes: bigint } | null }>(post: T) {
+    return { ...post, mediaAsset: post.mediaAsset ? { ...post.mediaAsset, sizeBytes: post.mediaAsset.sizeBytes.toString() } : null };
+  }
+
   async createPost(userId: string, dto: CreatePostDto) {
     const content = dto.content?.trim() ?? '';
     if (!content && !dto.mediaAssetId) throw new BadRequestException('A post needs text or an uploaded media asset');
@@ -27,7 +31,7 @@ export class PostsService {
       const attached = await this.prisma.post.findUnique({ where: { mediaAssetId: dto.mediaAssetId }, select: { id: true } });
       if (attached) throw new BadRequestException('Media asset is already attached to a post');
     }
-    return this.prisma.post.create({
+    const post = await this.prisma.post.create({
       data: {
         authorId: userId,
         content,
@@ -37,6 +41,7 @@ export class PostsService {
       },
       include: postInclude,
     });
+    return this.serializePost(post);
   }
 
   async feed(userId: string, query: FeedQueryDto) {
@@ -51,7 +56,7 @@ export class PostsService {
       include: postInclude,
     });
     const hasMore = rows.length > (query.limit ?? 20);
-    const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
+    const items = (hasMore ? rows.slice(0, query.limit ?? 20) : rows).map((post) => this.serializePost(post));
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
@@ -60,7 +65,7 @@ export class PostsService {
     if (!post || (post.visibility !== PostVisibility.PUBLIC && post.authorId !== userId)) {
       throw new NotFoundException('Post not found');
     }
-    return post;
+    return this.serializePost(post);
   }
 
   async deletePost(userId: string, postId: string) {
