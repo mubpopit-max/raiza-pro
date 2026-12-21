@@ -87,10 +87,13 @@ export class MediaService {
     return asset;
   }
 
-  async getReadUrl(userId: string, assetId: string) {
+  private async findReadableAsset(userId: string, assetId: string) {
     const asset = await this.prisma.mediaAsset.findFirst({
       where: { id: assetId, status: MediaStatus.READY },
-      include: { post: { select: { authorId: true, status: true, visibility: true, author: { select: { visibility: true } } } } },
+      include: {
+        post: { select: { authorId: true, status: true, visibility: true, author: { select: { visibility: true } } } },
+        renditions: true,
+      },
     });
     if (!asset) throw new NotFoundException('Media asset not found');
     const isOwner = asset.ownerId === userId;
@@ -106,6 +109,59 @@ export class MediaService {
       canReadPublishedPost = relation?.status === FollowStatus.ACCEPTED;
     }
     if (!isOwner && !canReadPublishedPost) throw new ForbiddenException('Media asset is not available to this account');
+    return asset;
+  }
+
+  async getReadUrl(userId: string, assetId: string) {
+    const asset = await this.findReadableAsset(userId, assetId);
     return { url: await this.storage.createReadUrl(asset.storageKey), expiresInSeconds: 300 };
+  }
+
+  async getPlayback(userId: string, assetId: string) {
+    const asset = await this.findReadableAsset(userId, assetId);
+    const thumbnail = asset.renditions.find((item) => item.kind === 'THUMBNAIL');
+    if (asset.kind === MediaKind.IMAGE) {
+      const preview = asset.renditions.find((item) => item.kind === 'IMAGE_PREVIEW');
+      return {
+        kind: 'IMAGE',
+        previewUrl: await this.storage.createReadUrl(preview?.storageKey ?? asset.storageKey),
+        thumbnailUrl: thumbnail ? await this.storage.createReadUrl(thumbnail.storageKey) : null,
+        expiresInSeconds: 300,
+      };
+    }
+    const master = asset.renditions.find((item) => item.kind === 'HLS_MASTER');
+    if (!master) throw new NotFoundException('Adaptive video rendition is unavailable');
+    return {
+      kind: 'VIDEO',
+      manifestPath: '/media/' + asset.id + '/hls/master.m3u8',
+      thumbnailUrl: thumbnail ? await this.storage.createReadUrl(thumbnail.storageKey) : null,
+      expiresInSeconds: 300,
+    };
+  }
+
+  async getHlsMaster(userId: string, assetId: string) {
+    const asset = await this.findReadableAsset(userId, assetId);
+    const master = asset.renditions.find((item) => item.kind === 'HLS_MASTER');
+    if (!master) throw new NotFoundException('Adaptive video rendition is unavailable');
+    return this.storage.getObjectText(master.storageKey);
+  }
+
+  async getHlsVariant(userId: string, assetId: string, variant: string) {
+    if (!/^(360p|720p)$/.test(variant)) throw new NotFoundException('Video rendition not found');
+    const asset = await this.findReadableAsset(userId, assetId);
+    const rendition = asset.renditions.find((item) => item.kind === 'HLS_VARIANT' && item.name === variant);
+    if (!rendition) throw new NotFoundException('Video rendition not found');
+    return this.storage.getObjectText(rendition.storageKey);
+  }
+
+  async getHlsSegment(userId: string, assetId: string, variant: string, segment: string) {
+    if (!/^(360p|720p)$/.test(variant) || !/^segment_[0-9]{5}\\.ts$/.test(segment)) {
+      throw new NotFoundException('Video segment not found');
+    }
+    const asset = await this.findReadableAsset(userId, assetId);
+    const rendition = asset.renditions.find((item) => item.kind === 'HLS_VARIANT' && item.name === variant);
+    if (!rendition) throw new NotFoundException('Video rendition not found');
+    const prefix = rendition.storageKey.slice(0, rendition.storageKey.lastIndexOf('/') + 1);
+    return this.storage.getObjectStream(prefix + segment);
   }
 }
