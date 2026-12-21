@@ -132,7 +132,6 @@ class RaizaApiClient {
           .disableAutoConnect()
           .build(),
     );
-    socket.connect();
     return socket;
   }
 
