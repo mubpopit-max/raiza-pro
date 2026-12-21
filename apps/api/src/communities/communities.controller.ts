@@ -43,6 +43,11 @@ export class CommunitiesController {
     return this.communities.createPost(req.user.sub, id, dto.content);
   }
 
+  @Delete(':communityId/posts/:postId')
+  deletePost(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Param('postId', ParseUUIDPipe) postId: string) {
+    return this.communities.deletePost(req.user.sub, id, postId);
+  }
+
   @Get(':communityId/posts')
   listPosts(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Query() query: CommunityQueryDto) {
     return this.communities.listPosts(req.user.sub, id, query);
