@@ -57,7 +57,7 @@ export class AuthService {
   private async issueSession(user: { id: string; username: string; role: string }, metadata: { deviceName?: string; userAgent?: string; ipAddress?: string } = {}) {
     const sessionId = randomUUID();
     const accessToken = await this.jwt.signAsync(
-      { sub: user.id, username: user.username, role: user.role, typ: 'access' },
+      { sub: user.id, sid: sessionId, username: user.username, role: user.role, typ: 'access' },
       { secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'), expiresIn: this.config.get('ACCESS_TOKEN_TTL', '15m') },
     );
     const refreshToken = await this.jwt.signAsync(
@@ -158,7 +158,7 @@ export class AuthService {
     );
     const decoded = this.jwt.decode(nextRefresh) as { exp: number };
     const accessToken = await this.jwt.signAsync(
-      { sub: session.user.id, username: session.user.username, role: session.user.role, typ: 'access' },
+      { sub: session.user.id, sid: nextSessionId, username: session.user.username, role: session.user.role, typ: 'access' },
       { secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'), expiresIn: this.config.get('ACCESS_TOKEN_TTL', '15m') },
     );
     await this.prisma.$transaction(async (tx) => {
