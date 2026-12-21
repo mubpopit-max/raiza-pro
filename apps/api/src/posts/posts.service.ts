@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { AgeAssuranceStatus, AgeBand, CommentStatus, FollowStatus, MediaStatus, PostAgeRating, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
+import { AgeAssuranceStatus, AgeBand, CommentStatus, ContentSafetyTargetType, FollowStatus, MediaStatus, PostAgeRating, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -17,6 +17,31 @@ export class PostsService {
 
   private serializePost<T extends { mediaAsset: { sizeBytes: bigint } | null }>(post: T) {
     return { ...post, mediaAsset: post.mediaAsset ? { ...post.mediaAsset, sizeBytes: post.mediaAsset.sizeBytes.toString() } : null };
+  }
+
+  private async scanContent(authorId: string, targetType: ContentSafetyTargetType, targetId: string, content: string) {
+    if (!content.trim()) return;
+    const signals: string[] = [];
+    const linkCount = (content.match(/https?:\\/\\/\\S+/gi) ?? []).length;
+    let score = 0;
+    if (linkCount >= 5) { score += 45; signals.push('EXCESSIVE_LINKS'); }
+    else if (linkCount >= 3) { score += 25; signals.push('MULTIPLE_LINKS'); }
+    if (/(.)\\1{15,}/u.test(content)) { score += 20; signals.push('REPEATED_CHARACTER_PATTERN'); }
+
+    const since = new Date(Date.now() - 10 * 60 * 1000);
+    const duplicateCount = targetType === ContentSafetyTargetType.POST
+      ? await this.prisma.post.count({ where: { authorId, content, id: { not: targetId }, createdAt: { gte: since } } })
+      : await this.prisma.comment.count({ where: { authorId, content, id: { not: targetId }, createdAt: { gte: since } } });
+    if (duplicateCount > 0) { score += 50; signals.push('REPEATED_RECENT_CONTENT'); }
+
+    if (score < 40) return;
+    try {
+      await this.prisma.contentSafetyFlag.create({
+        data: { authorId, targetType, targetId, score: Math.min(score, 100), signals },
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+    }
   }
 
   async createPost(userId: string, dto: CreatePostDto) {
@@ -152,10 +177,12 @@ export class PostsService {
       const parent = await this.prisma.comment.findFirst({ where: { id: dto.parentId, postId, status: CommentStatus.PUBLISHED }, select: { id: true } });
       if (!parent) throw new BadRequestException('Reply target must belong to the same post');
     }
-    return this.prisma.comment.create({
+    const created = await this.prisma.comment.create({
       data: { postId, authorId: userId, parentId: dto.parentId, content: dto.content.trim() },
       include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
     });
+    await this.scanContent(userId, ContentSafetyTargetType.COMMENT, created.id, dto.content.trim());
+    return created;
   }
 
   async listComments(userId: string, postId: string, query: FeedQueryDto) {
