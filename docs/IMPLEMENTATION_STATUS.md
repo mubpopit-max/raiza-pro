@@ -13,6 +13,8 @@ This file distinguishes code committed to the repository from integrations that 
 - Access JWTs, refresh-token rotation, server-side session revocation, account-status checks.
 - Profile read/update, password change, session listing and revocation APIs.
 - Post data model and authenticated API for text/media posts, feed pagination, comments/replies, likes, and owner-authorized deletion.
+- Follow graph with public-account follows, private-account follow requests and acceptance/rejection, follower/following lists, and privacy-aware profile access.
+- Feed and post endpoints enforce accepted-follower access for follower-only posts and restricted-profile content.
 - S3-compatible object storage adapter using MinIO locally; short-lived presigned uploads, object size/content-type/signature verification, and access-controlled signed read URLs.
 
 ## Current media constraints
