@@ -1,28 +1,37 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { UserStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.module';
 
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
-  constructor(private readonly jwt: JwtService, private readonly config: ConfigService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<{
       headers: { authorization?: string };
       user?: { sub: string; username: string; role: string };
     }>();
-    const header = request.headers.authorization ?? '';
-    const [scheme, token] = header.split(' ');
+    const [scheme, token] = (request.headers.authorization ?? '').split(' ');
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Access token required');
     try {
       const payload = await this.jwt.verifyAsync<{ sub: string; username: string; role: string; typ: string }>(
         token, { secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET') },
       );
       if (payload.typ !== 'access' || !payload.sub) throw new Error('Wrong token type');
-      request.user = { sub: payload.sub, username: payload.username, role: payload.role };
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub }, select: { id: true, username: true, role: true, status: true },
+      });
+      if (!user || user.status !== UserStatus.ACTIVE) throw new Error('Account inactive');
+      request.user = { sub: user.id, username: user.username, role: user.role };
       return true;
     } catch {
-      throw new UnauthorizedException('Access token is invalid or expired');
+      throw new UnauthorizedException('Access token is invalid or account is inactive');
     }
   }
 }
