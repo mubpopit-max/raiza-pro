@@ -81,13 +81,12 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 ...orders.map((raw) {
                   final order = Map<String, dynamic>.from(raw as Map);
                   final item = Map<String, dynamic>.from(order['item'] as Map? ?? {});
-                  final isBuyer = order['buyer']?['username'] != null;
                   return ListTile(
                     title: Text((item['title'] ?? '').toString()),
                     subtitle: Text('${order['priceRzc']} RZC · ${order['status']}'),
                     trailing: IconButton(
                       icon: const Icon(Icons.download_outlined, color: RaizaColors.cyan),
-                      onPressed: order['status'] != 'PAID' ? null : () async {
+                      onPressed: order['status'] != 'PAID' || order['isBuyer'] != true ? null : () async {
                         try {
                           final download = await widget.api.getMarketplaceDownload(order['id'].toString());
                           await Clipboard.setData(ClipboardData(text: download['url'].toString()));
