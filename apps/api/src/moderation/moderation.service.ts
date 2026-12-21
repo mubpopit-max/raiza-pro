@@ -1,11 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  AccountRole, CommentStatus, ModerationAction, PostStatus, ReportStatus, ReportTargetType, UserStatus,
+  AccountRole, CommentStatus, ContentSafetyFlagStatus, ContentSafetyTargetType, ModerationAction, PostStatus, ReportStatus, ReportTargetType, UserStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ModerationDecisionDto } from './dto/moderation-decision.dto';
 import { ModerationQueueQueryDto } from './dto/moderation-queue-query.dto';
+import { AutomatedFlagDecisionDto } from './dto/automated-flag-decision.dto';
 
 @Injectable()
 export class ModerationService {
@@ -63,6 +64,53 @@ export class ModerationService {
     const hasMore = rows.length > (query.limit ?? 20);
     const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
+  }
+
+  async listAutomatedFlags(role: string, status: ContentSafetyFlagStatus = ContentSafetyFlagStatus.OPEN) {
+    this.assertModerator(role);
+    return this.prisma.contentSafetyFlag.findMany({
+      where: { status },
+      take: 50,
+      orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
+      include: { author: { select: { id: true, username: true, displayName: true } } },
+    });
+  }
+
+  async decideAutomatedFlag(role: string, moderatorId: string, flagId: string, dto: AutomatedFlagDecisionDto) {
+    this.assertModerator(role);
+    const flag = await this.prisma.contentSafetyFlag.findUnique({ where: { id: flagId } });
+    if (!flag) throw new NotFoundException('Automated moderation flag not found');
+    if (flag.status === ContentSafetyFlagStatus.CLEARED || flag.status === ContentSafetyFlagStatus.ACTIONED) {
+      throw new ConflictException('Automated moderation flag is already closed');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      if (dto.action === 'HIDE') {
+        if (flag.targetType === ContentSafetyTargetType.POST) {
+          await tx.post.update({ where: { id: flag.targetId }, data: { status: PostStatus.HIDDEN } });
+        } else {
+          await tx.comment.update({ where: { id: flag.targetId }, data: { status: CommentStatus.HIDDEN } });
+        }
+        await tx.moderationLog.create({
+          data: {
+            moderatorId,
+            reportId: null,
+            targetType: flag.targetType === ContentSafetyTargetType.POST ? ReportTargetType.POST : ReportTargetType.COMMENT,
+            targetId: flag.targetId,
+            action: flag.targetType === ContentSafetyTargetType.POST ? ModerationAction.HIDE_POST : ModerationAction.HIDE_COMMENT,
+            note: dto.note?.trim() || 'Hidden after automated spam-signal review',
+          },
+        });
+      }
+      await tx.contentSafetyFlag.update({
+        where: { id: flagId },
+        data: {
+          status: dto.action === 'HIDE' ? ContentSafetyFlagStatus.ACTIONED : ContentSafetyFlagStatus.CLEARED,
+          reviewerId: moderatorId,
+          reviewedAt: new Date(),
+        },
+      });
+    });
+    return { flagId, status: dto.action === 'HIDE' ? ContentSafetyFlagStatus.ACTIONED : ContentSafetyFlagStatus.CLEARED };
   }
 
   async claim(role: string, moderatorId: string, reportId: string) {
