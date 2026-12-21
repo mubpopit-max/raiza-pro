@@ -84,12 +84,10 @@ class RaizaApiClient {
   Future<Map<String, dynamic>> createPost(String content, {String visibility = 'PUBLIC'}) =>
       _request('POST', '/posts', body: {'content': content, 'visibility': visibility});
 
-  Future<Map<String, dynamic>> uploadAndCreatePost({
+  Future<String> uploadMediaAsset({
     required XFile file,
     required String kind,
     required String mimeType,
-    String content = '',
-    String visibility = 'PUBLIC',
   }) async {
     final size = await file.length();
     final upload = await _request('POST', '/media/uploads', body: {
@@ -124,9 +122,20 @@ class RaizaApiClient {
       }
       await Future.delayed(const Duration(seconds: 2));
     }
+    return asset['id'].toString();
+  }
+
+  Future<Map<String, dynamic>> uploadAndCreatePost({
+    required XFile file,
+    required String kind,
+    required String mimeType,
+    String content = '',
+    String visibility = 'PUBLIC',
+  }) async {
+    final assetId = await uploadMediaAsset(file: file, kind: kind, mimeType: mimeType);
     return _request('POST', '/posts', body: {
       'content': content,
-      'mediaAssetId': asset['id'],
+      'mediaAssetId': assetId,
       'visibility': visibility,
     });
   }
