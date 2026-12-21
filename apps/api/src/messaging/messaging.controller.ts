@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import { CreateDirectDto } from './dto/create-direct.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
@@ -36,6 +36,18 @@ export class MessagingController {
   @Post('conversations/:conversationId/messages')
   sendMessage(@Req() req: AuthenticatedRequest, @Param('conversationId', ParseUUIDPipe) id: string, @Body() dto: SendMessageDto) {
     return this.messaging.sendMessage(req.user.sub, id, dto);
+  }
+
+  @Patch('conversations/:conversationId/messages/:messageId')
+  editMessage(@Req() req: AuthenticatedRequest, @Param('conversationId', ParseUUIDPipe) conversationId: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string, @Body() dto: SendMessageDto) {
+    return this.messaging.editMessage(req.user.sub, conversationId, messageId, dto);
+  }
+
+  @Delete('conversations/:conversationId/messages/:messageId')
+  deleteMessage(@Req() req: AuthenticatedRequest, @Param('conversationId', ParseUUIDPipe) conversationId: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string) {
+    return this.messaging.deleteMessage(req.user.sub, conversationId, messageId);
   }
 
   @Post('conversations/:conversationId/read')
