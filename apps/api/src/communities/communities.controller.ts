@@ -4,6 +4,7 @@ import { CommunitiesService } from './communities.service';
 import { CreateCommunityDto } from './dto/create-community.dto';
 import { CommunityQueryDto } from './dto/community-query.dto';
 import { CreateCommunityPostDto } from './dto/create-community-post.dto';
+import { CreateCommunityCommentDto } from './dto/create-community-comment.dto';
 import { SetMemberRoleDto } from './dto/set-member-role.dto';
 
 type AuthenticatedRequest = { user: { sub: string } };
@@ -46,6 +47,24 @@ export class CommunitiesController {
   @Delete(':communityId/posts/:postId')
   deletePost(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Param('postId', ParseUUIDPipe) postId: string) {
     return this.communities.deletePost(req.user.sub, id, postId);
+  }
+
+  @Post(':communityId/posts/:postId/comments')
+  createComment(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string,
+    @Param('postId', ParseUUIDPipe) postId: string, @Body() dto: CreateCommunityCommentDto) {
+    return this.communities.createComment(req.user.sub, id, postId, dto.content, dto.parentId);
+  }
+
+  @Get(':communityId/posts/:postId/comments')
+  listComments(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string,
+    @Param('postId', ParseUUIDPipe) postId: string, @Query() query: CommunityQueryDto) {
+    return this.communities.listComments(req.user.sub, id, postId, query);
+  }
+
+  @Delete(':communityId/comments/:commentId')
+  deleteComment(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string) {
+    return this.communities.deleteComment(req.user.sub, id, commentId);
   }
 
   @Get(':communityId/posts')
