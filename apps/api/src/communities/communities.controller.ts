@@ -3,6 +3,7 @@ import { AccessTokenGuard } from '../auth/access-token.guard';
 import { CommunitiesService } from './communities.service';
 import { CreateCommunityDto } from './dto/create-community.dto';
 import { CommunityQueryDto } from './dto/community-query.dto';
+import { CreateCommunityPostDto } from './dto/create-community-post.dto';
 import { SetMemberRoleDto } from './dto/set-member-role.dto';
 
 type AuthenticatedRequest = { user: { sub: string } };
@@ -35,6 +36,16 @@ export class CommunitiesController {
   @Delete(':communityId/leave')
   leave(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string) {
     return this.communities.leave(req.user.sub, id);
+  }
+
+  @Post(':communityId/posts')
+  createPost(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Body() dto: CreateCommunityPostDto) {
+    return this.communities.createPost(req.user.sub, id, dto.content);
+  }
+
+  @Get(':communityId/posts')
+  listPosts(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Query() query: CommunityQueryDto) {
+    return this.communities.listPosts(req.user.sub, id, query);
   }
 
   @Get(':communityId/members')
