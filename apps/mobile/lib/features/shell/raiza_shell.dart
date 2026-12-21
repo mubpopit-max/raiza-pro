@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../core/network/raiza_api_client.dart';
 import '../../core/theme/raiza_theme.dart';
@@ -374,7 +375,7 @@ class _FeedPageState extends State<_FeedPage> {
                     if ((author['username'] ?? '').toString().isNotEmpty) Text('@${author['username']}', style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 12),
                     if ((post['content'] ?? '').toString().isNotEmpty) Text(post['content'].toString()),
-                    if (media != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(ar ? 'مرفق وسائط: العرض داخل التطبيق قيد الربط.' : 'Media attachment: in-app playback integration is pending.', style: Theme.of(context).textTheme.bodySmall)),
+                    if (media != null) Padding(padding: const EdgeInsets.only(top: 12), child: _PostMedia(api: widget.api, asset: Map<String, dynamic>.from(media), isArabic: ar)),
                     const Divider(height: 24),
                     Row(children: [
                       const Icon(Icons.favorite_border, size: 18, color: RaizaColors.cyan),
@@ -398,6 +399,108 @@ class _FeedPageState extends State<_FeedPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _PostMedia extends StatefulWidget {
+  const _PostMedia({required this.api, required this.asset, required this.isArabic});
+
+  final RaizaApiClient api;
+  final Map<String, dynamic> asset;
+  final bool isArabic;
+
+  @override
+  State<_PostMedia> createState() => _PostMediaState();
+}
+
+class _PostMediaState extends State<_PostMedia> {
+  String? _url;
+  String? _error;
+  VideoPlayerController? _video;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final response = await widget.api.getMediaReadUrl(widget.asset['id'].toString());
+      final url = response['url'] as String;
+      if (widget.asset['kind'] == 'VIDEO') {
+        final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+        await controller.initialize();
+        if (!mounted) {
+          await controller.dispose();
+          return;
+        }
+        setState(() {
+          _video = controller;
+          _url = url;
+          _loading = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _url = url;
+          _loading = false;
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() {
+        _error = error.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _video?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const SizedBox(height: 180, child: Center(child: CircularProgressIndicator()));
+    if (_error != null || _url == null) {
+      return Text(widget.isArabic ? 'تعذر تحميل الوسائط.' : 'Could not load media.',
+          style: Theme.of(context).textTheme.bodySmall);
+    }
+    if (_video != null) {
+      final controller = _video!;
+      return Column(children: [
+        AspectRatio(aspectRatio: controller.value.aspectRatio, child: VideoPlayer(controller)),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: IconButton(
+            onPressed: () async {
+              if (controller.value.isPlaying) {
+                await controller.pause();
+              } else {
+                await controller.play();
+              }
+              if (mounted) setState(() {});
+            },
+            icon: Icon(controller.value.isPlaying ? Icons.pause_circle : Icons.play_circle),
+            iconSize: 38,
+            color: RaizaColors.cyan,
+          ),
+        ),
+      ]);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        _url!,
+        fit: BoxFit.contain,
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+        errorBuilder: (context, error, stack) => Text(widget.isArabic ? 'تعذر عرض الصورة.' : 'Image unavailable.'),
+      ),
     );
   }
 }
