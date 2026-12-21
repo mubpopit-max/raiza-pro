@@ -67,11 +67,19 @@ export class ModerationService {
 
   async claim(role: string, moderatorId: string, reportId: string) {
     this.assertModerator(role);
+    const report = await this.prisma.report.findUnique({
+      where: { id: reportId },
+      select: { id: true, status: true, reviewerId: true },
+    });
+    if (!report) throw new NotFoundException('Report not found');
+    if (report.status !== ReportStatus.OPEN || report.reviewerId) {
+      throw new ConflictException('Report is already claimed or no longer open');
+    }
     const result = await this.prisma.report.updateMany({
       where: { id: reportId, status: ReportStatus.OPEN, reviewerId: null },
       data: { status: ReportStatus.REVIEWING, reviewerId: moderatorId },
     });
-    if (!result.count) throw new ConflictException('Report is already claimed or no longer open');
+    if (!result.count) throw new ConflictException('Report was claimed by another moderator');
     return { reportId, status: ReportStatus.REVIEWING };
   }
 
@@ -81,6 +89,9 @@ export class ModerationService {
     if (!report) throw new NotFoundException('Report not found');
     if (report.status === ReportStatus.RESOLVED || report.status === ReportStatus.DISMISSED) {
       throw new ConflictException('This report has already been closed');
+    }
+    if (report.reviewerId && report.reviewerId !== moderatorId && role !== AccountRole.ADMIN) {
+      throw new ForbiddenException('This report is assigned to another moderator');
     }
     this.assertActionMatchesTarget(report.targetType, dto.action);
     const nextReportStatus = dto.action === ModerationAction.DISMISS_REPORT ? ReportStatus.DISMISSED : ReportStatus.RESOLVED;
