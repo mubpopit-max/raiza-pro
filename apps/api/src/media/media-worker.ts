@@ -1,7 +1,6 @@
 import { PrismaClient, MediaJobStatus, MediaKind, MediaRenditionKind, MediaStatus } from '@prisma/client';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import ffmpegPath from 'ffmpeg-static';
-import ffprobeStatic from 'ffprobe-static';
 import sharp from 'sharp';
 import { createWriteStream } from 'fs';
 import { mkdir, mkdtemp, readFile, readdir, rm } from 'fs/promises';
@@ -30,7 +29,7 @@ function assertConfig() {
   if (!bucket || !endpoint || !credentials.accessKeyId || !credentials.secretAccessKey) {
     throw new Error('Media worker requires S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY');
   }
-  if (!ffmpegPath || !ffprobeStatic.path) throw new Error('FFmpeg/FFprobe binaries are unavailable');
+  if (!ffmpegPath) throw new Error('FFmpeg binary is unavailable');
 }
 
 async function run(binary: string, args: string[]) {
@@ -102,23 +101,35 @@ async function processImage(asset: { id: string; storageKey: string }, input: st
   await prisma.mediaAsset.update({ where: { id: asset.id }, data: { width: metadata.width ?? null, height: metadata.height ?? null } });
 }
 
-async function processVideo(asset: { id: string; storageKey: string }, input: string, work: string) {
-  const probe = await new Promise<string>((resolve, reject) => {
-    const child = spawn(ffprobeStatic.path, [
-      '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,duration',
-      '-of', 'json', input,
-    ]);
-    let stdout = '';
+async function probeVideo(input: string) {
+  return new Promise<{ width: number; height: number; durationSeconds: number | null }>((resolve, reject) => {
+    const child = spawn(ffmpegPath!, ['-hide_banner', '-i', input, '-frames:v', '1', '-f', 'null', '-']);
     let stderr = '';
-    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString(); });
     child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
     child.on('error', reject);
-    child.on('close', (code) => code === 0 ? resolve(stdout) : reject(new Error(stderr || 'FFprobe failed')));
+    child.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(stderr.slice(-3000) || 'FFmpeg could not inspect the video'));
+        return;
+      }
+      const dimensions = stderr.match(/Video:.*?(\\d{2,5})x(\\d{2,5})/s);
+      const duration = stderr.match(/Duration: (\\d+):(\\d+):([\\d.]+)/);
+      if (!dimensions) {
+        reject(new Error('Video has no readable video stream'));
+        return;
+      }
+      const durationSeconds = duration
+        ? Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])
+        : null;
+      resolve({ width: Number(dimensions[1]), height: Number(dimensions[2]), durationSeconds });
+    });
   });
-  const parsed = JSON.parse(probe) as { streams?: Array<{ width?: number; height?: number; duration?: string }> };
-  const stream = parsed.streams?.[0];
-  const sourceWidth = stream?.width ?? 0;
-  const sourceHeight = stream?.height ?? 0;
+}
+
+async function processVideo(asset: { id: string; storageKey: string }, input: string, work: string) {
+  const stream = await probeVideo(input);
+  const sourceWidth = stream.width;
+  const sourceHeight = stream.height;
   if (!sourceWidth || !sourceHeight) throw new Error('Video has no readable video stream');
 
   const thumbnail = join(work, 'thumbnail.jpg');
@@ -179,7 +190,7 @@ async function processVideo(asset: { id: string; storageKey: string }, input: st
     width: Math.min(sourceWidth, 640), height: Math.min(sourceHeight, 640), bitrate: 0,
   });
   await prisma.mediaRendition.createMany({ data: renditionRows });
-  const durationMs = stream?.duration ? Math.round(Number(stream.duration) * 1000) : null;
+  const durationMs = stream.durationSeconds !== null ? Math.round(stream.durationSeconds * 1000) : null;
   await prisma.mediaAsset.update({
     where: { id: asset.id },
     data: { width: sourceWidth, height: sourceHeight, durationMs },
