@@ -44,6 +44,10 @@ export class StorageService implements OnModuleInit {
     }
   }
 
+  get uploadUrlTtlSeconds() {
+    return this.ttl;
+  }
+
   async onModuleInit() {
     try {
       await this.internal.send(new HeadBucketCommand({ Bucket: this.bucket }));
@@ -79,7 +83,10 @@ export class StorageService implements OnModuleInit {
         Key: key,
         Range: 'bytes=0-31',
       }));
-      if (!sample.Body) return false;
+      if (!sample.Body) {
+        await this.deleteObject(key);
+        return false;
+      }
       const bytes = await sample.Body.transformToByteArray();
       const valid = this.matchesSignature(bytes, mimeType);
       if (!valid) await this.deleteObject(key);
