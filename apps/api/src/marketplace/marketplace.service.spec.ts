@@ -3,6 +3,7 @@ import { MarketplaceService } from './marketplace.service';
 
 describe('MarketplaceService', () => {
   const tx = {
+    marketplaceItem: { findFirst: jest.fn() },
     walletTransaction: { findUnique: jest.fn(), create: jest.fn() },
     walletAccount: { upsert: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
     walletEntry: { createMany: jest.fn() },
@@ -20,6 +21,7 @@ describe('MarketplaceService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     service = new MarketplaceService(prisma as never, storage as never);
+    tx.marketplaceItem.findFirst.mockResolvedValue({ id: 'item-1', sellerId: 'seller-id', priceRzc: 100n });
     prisma.$transaction.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
     prisma.marketplaceItem.findFirst.mockResolvedValue({ id: 'item-1', sellerId: 'seller-id', title: 'Asset', priceRzc: 100n });
     tx.walletTransaction.findUnique.mockResolvedValue(null);
