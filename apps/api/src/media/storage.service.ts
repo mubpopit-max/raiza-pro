@@ -68,21 +68,27 @@ export class StorageService implements OnModuleInit {
   }
 
   async verifyUploadedObject(key: string, mimeType: string, expectedSize: number) {
-    const head = await this.internal.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
-    if (head.ContentLength !== expectedSize || head.ContentType !== mimeType) {
-      await this.deleteObject(key);
-      return false;
+    try {
+      const head = await this.internal.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      if (head.ContentLength !== expectedSize || head.ContentType !== mimeType) {
+        await this.deleteObject(key);
+        return false;
+      }
+      const sample = await this.internal.send(new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: 'bytes=0-31',
+      }));
+      if (!sample.Body) return false;
+      const bytes = await sample.Body.transformToByteArray();
+      const valid = this.matchesSignature(bytes, mimeType);
+      if (!valid) await this.deleteObject(key);
+      return valid;
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (status === 404 || (error as { name?: string }).name === 'NotFound') return false;
+      throw new ServiceUnavailableException('Could not verify the uploaded media object');
     }
-    const sample = await this.internal.send(new GetObjectCommand({
-      Bucket: this.bucket,
-      Key: key,
-      Range: 'bytes=0-31',
-    }));
-    if (!sample.Body) return false;
-    const bytes = await sample.Body.transformToByteArray();
-    const valid = this.matchesSignature(bytes, mimeType);
-    if (!valid) await this.deleteObject(key);
-    return valid;
   }
 
   private matchesSignature(bytes: Uint8Array, mimeType: string) {
