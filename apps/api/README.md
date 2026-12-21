@@ -39,7 +39,9 @@ A local PostgreSQL and Redis pair is available through `docker compose -f ../../
 - `POST /v1/auth/logout`
 - `POST /v1/auth/request-password-reset`
 - `POST /v1/auth/reset-password`
-- `GET /v1/me` (Bearer access token)\n- `GET /v1/me/sessions` (Bearer access token)\n- `DELETE /v1/me/sessions/:sessionId` (Bearer access token)
+- `GET /v1/me` (Bearer access token)
+- `GET /v1/me/sessions` (Bearer access token)
+- `DELETE /v1/me/sessions/:sessionId` (Bearer access token)
 - `PATCH /v1/me` (Bearer access token)
 - `PATCH /v1/me/password` (Bearer access token)
 
