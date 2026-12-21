@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/network/raiza_api_client.dart';
 import 'core/theme/raiza_theme.dart';
@@ -30,6 +31,11 @@ class _RaizaProAppState extends State<RaizaProApp> {
       theme: RaizaTheme.dark(),
       locale: _locale,
       supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: RaizaShell(
         apiClient: widget.apiClient,
         locale: _locale,
