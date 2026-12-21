@@ -135,8 +135,8 @@ async function processVideo(asset: { id: string; storageKey: string }, input: st
   const thumbnail = join(work, 'thumbnail.jpg');
   await run(ffmpegPath!, ['-y', '-ss', '1', '-i', input, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', thumbnail]);
 
-  const lowHeight = Math.floor(Math.min(360, sourceHeight) / 2) * 2;
-  if (lowHeight < 144) throw new Error('Video resolution is too small to process');
+  if (sourceHeight < 144) throw new Error('Video resolution is too small to process');
+  const lowHeight = sourceHeight >= 360 ? 360 : sourceHeight >= 240 ? 240 : 144;
   const heights = sourceHeight >= 720 ? [360, 720] : [lowHeight];
   const renditionRows: Array<{
     mediaAssetId: string; kind: MediaRenditionKind; name: string; storageKey: string;
