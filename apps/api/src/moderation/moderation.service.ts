@@ -65,6 +65,16 @@ export class ModerationService {
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
+  async claim(role: string, moderatorId: string, reportId: string) {
+    this.assertModerator(role);
+    const result = await this.prisma.report.updateMany({
+      where: { id: reportId, status: ReportStatus.OPEN, reviewerId: null },
+      data: { status: ReportStatus.REVIEWING, reviewerId: moderatorId },
+    });
+    if (!result.count) throw new ConflictException('Report is already claimed or no longer open');
+    return { reportId, status: ReportStatus.REVIEWING };
+  }
+
   async decide(role: string, moderatorId: string, reportId: string, dto: ModerationDecisionDto) {
     this.assertModerator(role);
     const report = await this.prisma.report.findUnique({ where: { id: reportId } });
