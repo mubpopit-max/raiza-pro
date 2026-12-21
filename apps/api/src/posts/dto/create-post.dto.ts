@@ -1,5 +1,5 @@
 import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { PostVisibility } from '@prisma/client';
+import { PostAgeRating, PostVisibility } from '@prisma/client';
 
 export class CreatePostDto {
   @IsOptional()
@@ -18,4 +18,8 @@ export class CreatePostDto {
   @IsOptional()
   @IsBoolean()
   commentsEnabled?: boolean;
+
+  @IsOptional()
+  @IsEnum(PostAgeRating)
+  ageRating?: PostAgeRating;
 }
