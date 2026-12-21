@@ -20,8 +20,7 @@ export class MediaService {
     if (dto.sizeBytes > maxSize[dto.kind]) throw new BadRequestException('Media file exceeds the allowed size');
     const id = randomUUID();
     const storageKey = `${userId}/${id}`;
-    const expiresIn = Number(process.env.MEDIA_UPLOAD_URL_TTL_SECONDS ?? 600);
-    const uploadExpiresAt = new Date(Date.now() + expiresIn * 1000);
+    const uploadExpiresAt = new Date(Date.now() + this.storage.uploadUrlTtlSeconds * 1000);
     const asset = await this.prisma.mediaAsset.create({
       data: {
         id,
