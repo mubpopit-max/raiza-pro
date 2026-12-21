@@ -44,6 +44,14 @@ describe('PostsService', () => {
     await expect(service.getPost('stranger', 'post-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('allows an accepted follower to view a follower-only post', async () => {
+    prisma.post.findFirst
+      .mockResolvedValueOnce({ id: 'post-1', authorId: 'creator', visibility: 'FOLLOWERS', author: { id: 'creator', username: 'creator', displayName: 'Creator', avatarUrl: null }, mediaAsset: null, _count: { comments: 0, reactions: 0 } })
+      .mockResolvedValueOnce({ authorId: 'creator', visibility: 'FOLLOWERS', author: { visibility: 'PUBLIC' } });
+    prisma.follow.findUnique.mockResolvedValue({ status: 'ACCEPTED' });
+    await expect(service.getPost('follower', 'post-1')).resolves.toMatchObject({ id: 'post-1' });
+  });
+
   it('creates a text post with default public visibility', async () => {
     prisma.post.create.mockResolvedValue({ id: 'post-1', content: 'Hello' });
     await expect(service.createPost('user-1', { content: ' Hello ' })).resolves.toMatchObject({ id: 'post-1' });
