@@ -22,6 +22,14 @@ export class PostsService {
   async createPost(userId: string, dto: CreatePostDto) {
     const content = dto.content?.trim() ?? '';
     if (!content && !dto.mediaAssetId) throw new BadRequestException('A post needs text or an uploaded media asset');
+    const ageRating = dto.ageRating ?? PostAgeRating.ALL_AGES;
+    if (ageRating !== PostAgeRating.ALL_AGES) {
+      const age = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
+      if (!age || age.ageBand === AgeBand.UNKNOWN) throw new ForbiddenException('Complete age assessment before publishing age-restricted content');
+      if (ageRating === PostAgeRating.ADULT_18_PLUS && (age.ageBand !== AgeBand.AGE_18_PLUS || age.ageAssuranceStatus !== AgeAssuranceStatus.VERIFIED)) {
+        throw new ForbiddenException('Adult-rated content requires independently verified adult status');
+      }
+    }
     if (dto.mediaAssetId) {
       const asset = await this.prisma.mediaAsset.findFirst({
         where: { id: dto.mediaAssetId, ownerId: userId, status: MediaStatus.READY },
@@ -38,6 +46,7 @@ export class PostsService {
         mediaAssetId: dto.mediaAssetId,
         visibility: dto.visibility ?? PostVisibility.PUBLIC,
         commentsEnabled: dto.commentsEnabled ?? true,
+        ageRating,
       },
       include: postInclude,
     });
@@ -47,9 +56,16 @@ export class PostsService {
   private async assertCanViewPost(userId: string, postId: string) {
     const post = await this.prisma.post.findFirst({
       where: { id: postId, status: PostStatus.PUBLISHED },
-      select: { authorId: true, visibility: true, author: { select: { visibility: true } } },
+      select: { authorId: true, visibility: true, ageRating: true, author: { select: { visibility: true } } },
     });
     if (!post) throw new NotFoundException('Post not found');
+    if (post.ageRating !== PostAgeRating.ALL_AGES) {
+      const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
+      const teenEligible = viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS;
+      const adultEligible = viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED;
+      if (post.ageRating === PostAgeRating.TEEN_13_PLUS && !teenEligible) throw new NotFoundException('Post not found');
+      if (post.ageRating === PostAgeRating.ADULT_18_PLUS && !adultEligible) throw new NotFoundException('Post not found');
+    }
     if (post.authorId === userId) return;
     if (post.visibility === PostVisibility.PRIVATE) throw new NotFoundException('Post not found');
     const relation = await this.prisma.follow.findUnique({
@@ -62,6 +78,10 @@ export class PostsService {
   }
 
   async feed(userId: string, query: FeedQueryDto) {
+    const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
+    const allowedRatings = [PostAgeRating.ALL_AGES];
+    if (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) allowedRatings.push(PostAgeRating.TEEN_13_PLUS);
+    if (viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED) allowedRatings.push(PostAgeRating.ADULT_18_PLUS);
     const follows = await this.prisma.follow.findMany({
       where: { followerId: userId, status: FollowStatus.ACCEPTED },
       select: { followingId: true },
@@ -70,6 +90,7 @@ export class PostsService {
     const rows = await this.prisma.post.findMany({
       where: {
         status: PostStatus.PUBLISHED,
+        ageRating: { in: allowedRatings },
         OR: [
           { authorId: userId },
           { visibility: PostVisibility.PUBLIC, author: { is: { visibility: ProfileVisibility.PUBLIC } } },
