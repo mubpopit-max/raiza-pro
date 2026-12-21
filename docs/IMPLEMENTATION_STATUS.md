@@ -33,6 +33,15 @@ This file distinguishes code committed to the repository from integrations that 
 - `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.
 - Mobile community baseline includes listing public/accessible communities, creating a community, and sending a join request or joining a public group. Private join approvals, member management and community discussions are not yet exposed in the mobile UI.
 
+## Community discussions mobile integration (2026-12-22)
+
+- Added bilingual Arabic/English mobile community discussion view, opened from each community card.
+- The screen loads the community discussion feed, supports pull-to-refresh, and publishes text posts through the authenticated API client.
+- Added API client methods for listing and creating community posts.
+- Added deletion endpoint for community posts. Authors can delete their own posts; active community owners, admins, and moderators can moderate posts. Unrelated members are denied.
+- Added unit tests for active-member publishing, private-community visibility, cursor pagination, author deletion, and denial of unrelated-member deletion.
+- API schema/migration and mobile changes are committed. Latest CI runs for the newest commits are pending; do not mark the newest deletion changes as verified until their API CI run completes.
+
 ## Community discussions (new)
 
 - Authenticated members with ACTIVE membership can publish text discussion posts in a community.
