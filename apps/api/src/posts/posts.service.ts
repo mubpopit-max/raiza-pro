@@ -75,6 +75,7 @@ export class PostsService {
       },
       include: postInclude,
     });
+    await this.scanContent(userId, ContentSafetyTargetType.POST, post.id, content);
     return this.serializePost(post);
   }
 
