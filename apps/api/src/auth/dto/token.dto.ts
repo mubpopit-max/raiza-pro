@@ -4,3 +4,4 @@ export class TokenDto {
   @IsString()
   @IsJWT()
   refreshToken!: string;
+}
