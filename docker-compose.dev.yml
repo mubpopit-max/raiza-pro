@@ -25,11 +25,6 @@ services:
       - "9001:9001"
     volumes:
       - raiza_minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 3s
-      retries: 15
   redis:
     image: redis:7-alpine
     ports:
