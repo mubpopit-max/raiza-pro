@@ -1,6 +1,8 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mime/mime.dart';
 
 import '../../core/network/raiza_api_client.dart';
 import '../../core/theme/raiza_theme.dart';
@@ -416,15 +418,46 @@ class _CreatePostPageState extends State<_CreatePostPage> {
   final _content = TextEditingController();
   bool _busy = false;
   String? _message;
+  XFile? _selectedFile;
+  String? _selectedKind;
+  String? _selectedMime;
+  final _picker = ImagePicker();
   @override
   void dispose() { _content.dispose(); super.dispose(); }
+  Future<void> _pickMedia(bool video) async {
+    final file = video
+        ? await _picker.pickVideo(source: ImageSource.gallery)
+        : await _picker.pickImage(source: ImageSource.gallery, imageQuality: 92);
+    if (file == null || !mounted) return;
+    final mime = lookupMimeType(file.name) ?? (video ? 'video/mp4' : 'image/jpeg');
+    setState(() {
+      _selectedFile = file;
+      _selectedKind = video ? 'VIDEO' : 'IMAGE';
+      _selectedMime = mime;
+      _message = null;
+    });
+  }
   Future<void> _publish() async {
-    if (_content.text.trim().isEmpty) return;
+    if (_content.text.trim().isEmpty && _selectedFile == null) return;
     setState(() { _busy = true; _message = null; });
     try {
-      await widget.api.createPost(_content.text.trim());
+      if (_selectedFile != null && _selectedKind != null && _selectedMime != null) {
+        await widget.api.uploadAndCreatePost(
+          file: _selectedFile!,
+          kind: _selectedKind!,
+          mimeType: _selectedMime!,
+          content: _content.text.trim(),
+        );
+      } else {
+        await widget.api.createPost(_content.text.trim());
+      }
       _content.clear();
-      setState(() => _message = widget.isArabic ? 'نُشر المحتوى بنجاح.' : 'Post published.');
+      setState(() {
+        _selectedFile = null;
+        _selectedKind = null;
+        _selectedMime = null;
+        _message = widget.isArabic ? 'نُشر المحتوى بنجاح.' : 'Post published.';
+      });
     } catch (e) { setState(() => _message = e.toString()); }
     finally { if (mounted) setState(() => _busy = false); }
   }
@@ -436,9 +469,21 @@ class _CreatePostPageState extends State<_CreatePostPage> {
       const SizedBox(height: 18),
       TextField(controller: _content, minLines: 6, maxLines: 12, maxLength: 2200, decoration: InputDecoration(hintText: ar ? 'ما الذي تريد مشاركته؟' : 'What would you like to share?', border: const OutlineInputBorder())),
       const SizedBox(height: 12),
+      if (_selectedFile != null)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(_selectedKind == 'VIDEO' ? Icons.videocam : Icons.image, color: RaizaColors.cyan),
+          title: Text(_selectedFile!.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: IconButton(onPressed: _busy ? null : () => setState(() { _selectedFile = null; _selectedKind = null; _selectedMime = null; }), icon: const Icon(Icons.close)),
+        ),
+      Wrap(spacing: 10, children: [
+        OutlinedButton.icon(onPressed: _busy ? null : () => _pickMedia(false), icon: const Icon(Icons.image_outlined), label: Text(ar ? 'إضافة صورة' : 'Add image')),
+        OutlinedButton.icon(onPressed: _busy ? null : () => _pickMedia(true), icon: const Icon(Icons.video_library_outlined), label: Text(ar ? 'إضافة فيديو' : 'Add video')),
+      ]),
+      const SizedBox(height: 12),
       FilledButton.icon(onPressed: _busy ? null : _publish, icon: const Icon(Icons.publish), label: Text(_busy ? (ar ? 'جارٍ النشر...' : 'Publishing...') : (ar ? 'نشر' : 'Publish'))),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!)),
-      Padding(padding: const EdgeInsets.only(top: 18), child: Text(ar ? 'رفع الصور والفيديوهات ومعالجتها قيد التنفيذ؛ النشر النصي متاح عبر API.' : 'Image/video upload and processing are still being built; text publishing is connected to the API.', style: Theme.of(context).textTheme.bodySmall)),
+      Padding(padding: const EdgeInsets.only(top: 18), child: Text(ar ? 'رفع الصور والفيديوهات إلى التخزين متصل؛ التحويل والضغط والبث التكيفي قيد التطوير.' : 'Image/video upload to object storage is connected; transcoding, compression and adaptive streaming are still in development.', style: Theme.of(context).textTheme.bodySmall)),
     ]);
   }
 }
