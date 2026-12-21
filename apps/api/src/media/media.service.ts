@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { MediaKind, MediaStatus, PostStatus, PostVisibility } from '@prisma/client';
+import { FollowStatus, MediaKind, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { StorageService } from './storage.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
@@ -71,12 +71,22 @@ export class MediaService {
   async getReadUrl(userId: string, assetId: string) {
     const asset = await this.prisma.mediaAsset.findFirst({
       where: { id: assetId, status: MediaStatus.READY },
-      include: { post: { select: { authorId: true, status: true, visibility: true } } },
+      include: { post: { select: { authorId: true, status: true, visibility: true, author: { select: { visibility: true } } } } },
     });
     if (!asset) throw new NotFoundException('Media asset not found');
     const isOwner = asset.ownerId === userId;
-    const isPublicPost = asset.post?.status === PostStatus.PUBLISHED && asset.post.visibility === PostVisibility.PUBLIC;
-    if (!isOwner && !isPublicPost) throw new ForbiddenException('Media asset is not available to this account');
+    let canReadPublishedPost = asset.post?.status === PostStatus.PUBLISHED
+      && asset.post.visibility === PostVisibility.PUBLIC
+      && asset.post.author.visibility === ProfileVisibility.PUBLIC;
+    if (!isOwner && !canReadPublishedPost && asset.post?.status === PostStatus.PUBLISHED
+      && asset.post.visibility !== PostVisibility.PRIVATE) {
+      const relation = await this.prisma.follow.findUnique({
+        where: { followerId_followingId: { followerId: userId, followingId: asset.post.authorId } },
+        select: { status: true },
+      });
+      canReadPublishedPost = relation?.status === FollowStatus.ACCEPTED;
+    }
+    if (!isOwner && !canReadPublishedPost) throw new ForbiddenException('Media asset is not available to this account');
     return { url: await this.storage.createReadUrl(asset.storageKey), expiresInSeconds: 300 };
   }
 }
