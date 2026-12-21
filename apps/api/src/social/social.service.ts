@@ -77,14 +77,17 @@ export class SocialService {
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: {
-        [direction === 'followers' ? 'follower' : 'following']: {
-          select: { id: true, username: true, displayName: true, avatarUrl: true },
-        },
+        follower: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+        following: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
       },
     });
     const hasMore = rows.length > (query.limit ?? 20);
-    const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
-    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
+    const page = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
+    const items = page.map(({ follower, following, ...relation }) => ({
+      ...relation,
+      user: direction === 'followers' ? follower : following,
+    }));
+    return { items, nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null };
   }
 
   async listFollowRequests(userId: string, query: FeedQueryDto) {
