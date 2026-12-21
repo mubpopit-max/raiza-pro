@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 import '../../core/network/raiza_api_client.dart';
 import '../../core/theme/raiza_theme.dart';
@@ -118,16 +119,35 @@ class _ChatScreenState extends State<ChatScreen> {
   final _composer = TextEditingController();
   late Future<Map<String, dynamic>> _messages;
   bool _sending = false;
+  IO.Socket? _socket;
 
   @override
   void initState() {
     super.initState();
     _messages = widget.api.getMessages(widget.conversationId);
     widget.api.markConversationRead(widget.conversationId);
+    _connectRealtime();
+  }
+
+  Future<void> _connectRealtime() async {
+    try {
+      final socket = await widget.api.connectMessagingSocket();
+      if (!mounted) { socket.dispose(); return; }
+      _socket = socket;
+      socket.onConnect((_) {
+        socket.emit('conversation:join', {'conversationId': widget.conversationId});
+      });
+      socket.on('message:new', (_) { if (mounted) _reload(); });
+      socket.connect();
+    } catch (_) {
+      // REST messaging remains available if realtime transport is not configured.
+    }
   }
 
   @override
   void dispose() {
+    _socket?.disconnect();
+    _socket?.dispose();
     _composer.dispose();
     super.dispose();
   }
