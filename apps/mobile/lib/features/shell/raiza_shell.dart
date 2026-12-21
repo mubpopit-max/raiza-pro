@@ -193,7 +193,7 @@ class _LoginPanelState extends State<_LoginPanel> {
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) { setState(() => _busy = false); }
     }
   }
 
@@ -219,7 +219,7 @@ class _LoginPanelState extends State<_LoginPanel> {
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) { setState(() => _busy = false); }
     }
   }
 
@@ -238,7 +238,7 @@ class _LoginPanelState extends State<_LoginPanel> {
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) { setState(() => _busy = false); }
     }
   }
 
@@ -254,7 +254,7 @@ class _LoginPanelState extends State<_LoginPanel> {
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) { setState(() => _busy = false); }
     }
   }
 
@@ -451,9 +451,9 @@ class _CommentsSheetState extends State<_CommentsSheet> {
       _controller.clear();
       await _reload();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) { setState(() => _sending = false); }
     }
   }
 
@@ -643,7 +643,7 @@ class _DiscoveryPageState extends State<_DiscoveryPage> {
     setState(() { _busy = true; _error = null; });
     try { _results = await widget.api.search(_query.text.trim()); }
     catch (e) { _error = e.toString(); }
-    finally { if (mounted) setState(() => _busy = false); }
+    finally { if (mounted) { setState(() => _busy = false); } }
   }
   @override
   void dispose() { _query.dispose(); super.dispose(); }
@@ -793,7 +793,7 @@ class _CreatePostPageState extends State<_CreatePostPage> {
         _message = widget.isArabic ? 'نُشر المحتوى بنجاح.' : 'Post published.';
       });
     } catch (e) { setState(() => _message = e.toString()); }
-    finally { if (mounted) setState(() => _busy = false); }
+    finally { if (mounted) { setState(() => _busy = false); } }
   }
   @override
   Widget build(BuildContext context) {
