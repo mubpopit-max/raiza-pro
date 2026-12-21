@@ -26,11 +26,21 @@ export class SocialService {
     });
     if (existing) return { status: existing.status, alreadyExists: true };
     const status = target.visibility === ProfileVisibility.PRIVATE ? FollowStatus.PENDING : FollowStatus.ACCEPTED;
-    const relation = await this.prisma.follow.create({
-      data: { followerId: viewerId, followingId: targetId, status },
-      select: { status: true },
-    });
-    return { status: relation.status, alreadyExists: false };
+    try {
+      const relation = await this.prisma.follow.create({
+        data: { followerId: viewerId, followingId: targetId, status },
+        select: { status: true },
+      });
+      return { status: relation.status, alreadyExists: false };
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+      const concurrent = await this.prisma.follow.findUnique({
+        where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
+        select: { status: true },
+      });
+      if (!concurrent) throw error;
+      return { status: concurrent.status, alreadyExists: true };
+    }
   }
 
   async unfollow(viewerId: string, targetId: string) {
