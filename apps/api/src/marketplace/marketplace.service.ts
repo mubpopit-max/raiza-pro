@@ -70,7 +70,7 @@ export class MarketplaceService {
       return await this.prisma.$transaction(async (tx) => {
         const previous = await tx.walletTransaction.findUnique({
           where: { actorUserId_idempotencyKey: { actorUserId: buyerId, idempotencyKey: dto.idempotencyKey } },
-          select: { id: true, type: true, asset: true, amount: true },
+          select: { id: true, type: true, asset: true, amount: true, targetUserId: true },
         });
         if (previous) {
           const priorOrder = await tx.marketplaceOrder.findUnique({
@@ -78,7 +78,7 @@ export class MarketplaceService {
             select: { id: true, itemId: true, status: true, priceRzc: true },
           });
           if (previous.type !== WalletTransactionType.PURCHASE || previous.asset !== WalletAsset.RZC ||
-              previous.amount !== item.priceRzc || !priorOrder || priorOrder.itemId !== item.id) {
+              previous.amount !== item.priceRzc || previous.targetUserId !== item.sellerId || !priorOrder || priorOrder.itemId !== item.id) {
             throw new ConflictException('Idempotency key was already used for another operation');
           }
           return { orderId: priorOrder.id, status: priorOrder.status, priceRzc: priorOrder.priceRzc.toString(), alreadyProcessed: true };
@@ -109,6 +109,7 @@ export class MarketplaceService {
         const walletTransaction = await tx.walletTransaction.create({
           data: {
             actorUserId: buyerId,
+            targetUserId: item.sellerId,
             idempotencyKey: dto.idempotencyKey,
             type: WalletTransactionType.PURCHASE,
             asset: WalletAsset.RZC,
