@@ -118,6 +118,12 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getComments(String postId, {int limit = 20}) =>
+      _request('GET', '/posts/$postId/comments', query: {'limit': '$limit'});
+
+  Future<Map<String, dynamic>> createComment(String postId, String content) =>
+      _request('POST', '/posts/$postId/comments', body: {'content': content});
+
   Future<Map<String, dynamic>> getMediaReadUrl(String assetId) => _request('GET', '/media/$assetId/read-url');
 
   Future<Map<String, dynamic>> toggleLike(String postId) => _request('POST', '/posts/$postId/like');
