@@ -207,7 +207,7 @@ export class CommunitiesService {
         select: { role: true, status: true },
       });
       const canModerate = membership?.status === CommunityMemberStatus.ACTIVE &&
-        [CommunityMemberRole.OWNER, CommunityMemberRole.ADMIN, CommunityMemberRole.MODERATOR].includes(membership.role);
+        ([CommunityMemberRole.OWNER, CommunityMemberRole.ADMIN, CommunityMemberRole.MODERATOR] as CommunityMemberRole[]).includes(membership.role);
       if (!canModerate) throw new ForbiddenException('Only the author or community moderators can delete this post');
     }
     await this.prisma.communityPost.delete({ where: { id: postId } });
