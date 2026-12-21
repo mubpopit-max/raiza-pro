@@ -81,8 +81,8 @@ class RaizaApiClient {
     return {'success': true};
   }
 
-  Future<Map<String, dynamic>> createPost(String content, {String visibility = 'PUBLIC'}) =>
-      _request('POST', '/posts', body: {'content': content, 'visibility': visibility});
+  Future<Map<String, dynamic>> createPost(String content, {String visibility = 'PUBLIC', String ageRating = 'ALL_AGES'}) =>
+      _request('POST', '/posts', body: {'content': content, 'visibility': visibility, 'ageRating': ageRating});
 
   Future<String> uploadMediaAsset({
     required XFile file,
@@ -131,12 +131,14 @@ class RaizaApiClient {
     required String mimeType,
     String content = '',
     String visibility = 'PUBLIC',
+    String ageRating = 'ALL_AGES',
   }) async {
     final assetId = await uploadMediaAsset(file: file, kind: kind, mimeType: mimeType);
     return _request('POST', '/posts', body: {
       'content': content,
       'mediaAssetId': assetId,
       'visibility': visibility,
+      'ageRating': ageRating,
     });
   }
 
