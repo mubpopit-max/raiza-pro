@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
+import { Readable } from 'stream';
 import { ConfigService } from '@nestjs/config';
 import {
   CreateBucketCommand,
@@ -109,6 +110,18 @@ export class StorageService implements OnModuleInit {
 
   async deleteObject(key: string) {
     await this.internal.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  async getObjectText(key: string) {
+    const result = await this.internal.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!result.Body) throw new ServiceUnavailableException('Media object is unavailable');
+    return result.Body.transformToString();
+  }
+
+  async getObjectStream(key: string): Promise<Readable> {
+    const result = await this.internal.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!result.Body) throw new ServiceUnavailableException('Media object is unavailable');
+    return result.Body as Readable;
   }
 
   async createReadUrl(key: string) {
