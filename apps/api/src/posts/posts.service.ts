@@ -59,7 +59,7 @@ export class PostsService {
       select: { authorId: true, visibility: true, ageRating: true, author: { select: { visibility: true } } },
     });
     if (!post) throw new NotFoundException('Post not found');
-    if (post.ageRating !== PostAgeRating.ALL_AGES) {
+    if (post.ageRating && post.ageRating !== PostAgeRating.ALL_AGES) {
       const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
       const teenEligible = (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) && viewer?.ageAssuranceStatus !== AgeAssuranceStatus.REJECTED;
       const adultEligible = viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED;
