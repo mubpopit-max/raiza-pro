@@ -207,6 +207,11 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getAutomatedModerationFlags() => _request('GET', '/moderation/automated-flags');
+
+  Future<Map<String, dynamic>> decideAutomatedModerationFlag(String flagId, String action, {String? note}) =>
+      _request('POST', '/moderation/automated-flags/$flagId/decision', body: {'action': action, if (note != null) 'note': note});
+
   Future<Map<String, dynamic>> getAdminAnalyticsOverview() => _request('GET', '/admin/analytics/overview');
 
   Future<Map<String, dynamic>> getAgeAssessment() => _request('GET', '/me/age-assessment');
