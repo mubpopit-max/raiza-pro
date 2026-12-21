@@ -58,6 +58,46 @@ enum FollowStatus {
   ACCEPTED
 }
 
+enum CommentStatus {
+  PUBLISHED
+  HIDDEN
+  REMOVED
+}
+
+enum ReportTargetType {
+  POST
+  COMMENT
+  USER
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  HATE_SPEECH
+  VIOLENCE
+  SEXUAL_CONTENT
+  CHILD_SAFETY
+  MISINFORMATION
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationAction {
+  HIDE_POST
+  REMOVE_POST
+  RESTORE_POST
+  HIDE_COMMENT
+  REMOVE_COMMENT
+  SUSPEND_USER
+  DISMISS_REPORT
+}
+
 model User {
   id              String           @id @default(uuid()) @db.Uuid
   username        String           @unique @db.VarChar(30)
@@ -82,6 +122,9 @@ model User {
   postReactions   PostReaction[]
   followers       Follow[] @relation("FollowFollowing")
   following       Follow[] @relation("FollowFollower")
+  reportsFiled    Report[] @relation("ReportReporter")
+  reportsReviewed Report[] @relation("ReportReviewer")
+  moderationActions ModerationLog[]
 
   @@index([status, createdAt])
 }
@@ -180,6 +223,7 @@ model Comment {
   author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[] @relation("CommentReplies")
+  status    CommentStatus @default(PUBLISHED)
   @@index([postId, createdAt, id])
   @@index([authorId, createdAt])
   @@index([parentId, createdAt])
@@ -209,4 +253,38 @@ model Follow {
   @@unique([followerId, followingId])
   @@index([followingId, status, createdAt])
   @@index([followerId, status, createdAt])
+}
+
+model Report {
+  id             String           @id @default(uuid()) @db.Uuid
+  reporterId     String           @db.Uuid
+  reviewerId     String?          @db.Uuid
+  targetType     ReportTargetType
+  targetId       String           @db.Uuid
+  reason         ReportReason
+  details        String?          @db.VarChar(1000)
+  status         ReportStatus     @default(OPEN)
+  resolutionNote String?          @db.VarChar(1000)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  reporter       User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewer       User?            @relation("ReportReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt, id])
+  @@index([targetType, targetId, createdAt])
+}
+
+model ModerationLog {
+  id          String           @id @default(uuid()) @db.Uuid
+  moderatorId String           @db.Uuid
+  reportId    String?          @db.Uuid
+  targetType  ReportTargetType
+  targetId    String           @db.Uuid
+  action      ModerationAction
+  note        String?          @db.VarChar(1000)
+  createdAt   DateTime         @default(now())
+  moderator   User             @relation(fields: [moderatorId], references: [id], onDelete: Cascade)
+  report      Report?          @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  @@index([targetType, targetId, createdAt])
+  @@index([moderatorId, createdAt])
 }
