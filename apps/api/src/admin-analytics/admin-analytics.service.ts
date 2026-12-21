@@ -11,7 +11,7 @@ export class AdminAnalyticsService {
     const [
       totalUsers, activeUsers, suspendedUsers, publishedPosts, hiddenPosts,
       publishedComments, openReports, reviewingReports, processingMedia,
-      failedMediaJobs, communities, activeListings, paidOrders, walletTotals,
+      failedMediaJobs, communities, activeListings, paidOrders, walletTotals, openSafetyFlags,
       ageAssurance,
     ] = await Promise.all([
       this.prisma.user.count(),
@@ -27,6 +27,7 @@ export class AdminAnalyticsService {
       this.prisma.community.count(),
       this.prisma.marketplaceItem.count({ where: { status: 'ACTIVE' } }),
       this.prisma.marketplaceOrder.count({ where: { status: 'PAID' } }),
+      this.prisma.contentSafetyFlag.count({ where: { status: 'OPEN' } }),
       this.prisma.walletAccount.groupBy({
         by: ['asset'],
         _sum: { balance: true },
@@ -44,7 +45,7 @@ export class AdminAnalyticsService {
       generatedAt: new Date().toISOString(),
       users: { total: totalUsers, active: activeUsers, suspended: suspendedUsers },
       content: { publishedPosts, hiddenPosts, publishedComments },
-      moderation: { openReports, reviewingReports },
+      moderation: { openReports, reviewingReports, openAutomatedFlags: openSafetyFlags },
       media: { processing: processingMedia, failedJobs: failedMediaJobs },
       communities,
       marketplace: { activeListings, paidOrders },
