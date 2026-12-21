@@ -57,6 +57,9 @@ model RefreshSession {
   expiresAt           DateTime
   revokedAt           DateTime?
   replacedBySessionId String?   @db.Uuid
+  deviceName          String?   @db.VarChar(100)
+  userAgent           String?   @db.VarChar(500)
+  ipAddress           String?   @db.VarChar(64)
   createdAt           DateTime  @default(now())
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
