@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CommentStatus, FollowStatus, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
+import { AgeAssuranceStatus, AgeBand, CommentStatus, FollowStatus, MediaStatus, PostAgeRating, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
