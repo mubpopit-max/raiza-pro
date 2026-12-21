@@ -22,11 +22,11 @@ export class PostsService {
   private async scanContent(authorId: string, targetType: ContentSafetyTargetType, targetId: string, content: string) {
     if (!content.trim()) return;
     const signals: string[] = [];
-    const linkCount = (content.match(/https?:\\/\\/\\S+/gi) ?? []).length;
+    const linkCount = (content.match(/https?:\/\/\S+/gi) ?? []).length;
     let score = 0;
     if (linkCount >= 5) { score += 45; signals.push('EXCESSIVE_LINKS'); }
     else if (linkCount >= 3) { score += 25; signals.push('MULTIPLE_LINKS'); }
-    if (/(.)\\1{15,}/u.test(content)) { score += 20; signals.push('REPEATED_CHARACTER_PATTERN'); }
+    if (/(.)\1{15,}/u.test(content)) { score += 20; signals.push('REPEATED_CHARACTER_PATTERN'); }
 
     const since = new Date(Date.now() - 10 * 60 * 1000);
     const duplicateCount = targetType === ContentSafetyTargetType.POST
