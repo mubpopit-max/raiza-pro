@@ -29,7 +29,7 @@ This file distinguishes code committed to the repository from integrations that 
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation.
 - Mobile UI flows for account verification, password recovery, profile, session management, feed, capture, upload, playback, comments, and reactions.
-- Follow graph and communities; visibility enforcement for FOLLOWERS posts; public profile privacy enforcement.
+- Communities and groups; community roles, moderation settings, and membership workflows.
 - Search, discovery, ranking and recommendation engine.
 - Creator studio and editing pipeline; live streaming; real-time messaging, voice/video calls.
 - Wallet, RZC ledger, RAIZA CASH creator settlements, marketplace, memberships and subscriptions.
