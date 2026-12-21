@@ -27,6 +27,9 @@ CREATE TABLE "RefreshSession" (
   "expiresAt" TIMESTAMP(3) NOT NULL,
   "revokedAt" TIMESTAMP(3),
   "replacedBySessionId" UUID,
+  "deviceName" VARCHAR(100),
+  "userAgent" VARCHAR(500),
+  "ipAddress" VARCHAR(64),
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "RefreshSession_pkey" PRIMARY KEY ("id")
 );
