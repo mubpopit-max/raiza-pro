@@ -194,6 +194,26 @@ export class CommunitiesService {
     });
   }
 
+  async deletePost(userId: string, communityId: string, postId: string) {
+    await this.requireCommunityAccess(userId, communityId);
+    const post = await this.prisma.communityPost.findFirst({
+      where: { id: postId, communityId },
+      select: { id: true, authorId: true },
+    });
+    if (!post) throw new NotFoundException('Community post not found');
+    if (post.authorId !== userId) {
+      const membership = await this.prisma.communityMembership.findUnique({
+        where: { communityId_userId: { communityId, userId } },
+        select: { role: true, status: true },
+      });
+      const canModerate = membership?.status === CommunityMemberStatus.ACTIVE &&
+        [CommunityMemberRole.OWNER, CommunityMemberRole.ADMIN, CommunityMemberRole.MODERATOR].includes(membership.role);
+      if (!canModerate) throw new ForbiddenException('Only the author or community moderators can delete this post');
+    }
+    await this.prisma.communityPost.delete({ where: { id: postId } });
+    return { success: true };
+  }
+
   async listPosts(userId: string, communityId: string, query: CommunityQueryDto) {
     await this.requireCommunityAccess(userId, communityId);
     const rows = await this.prisma.communityPost.findMany({
