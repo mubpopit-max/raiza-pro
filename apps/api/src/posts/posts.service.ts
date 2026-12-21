@@ -56,7 +56,7 @@ export class PostsService {
       where: { followerId_followingId: { followerId: userId, followingId: post.authorId } },
       select: { status: true },
     });
-    const isFollower = relation?.status === 'ACCEPTED';
+    const isFollower = relation?.status === FollowStatus.ACCEPTED;
     if (post.visibility === PostVisibility.FOLLOWERS && !isFollower) throw new NotFoundException('Post not found');
     if (post.author.visibility !== ProfileVisibility.PUBLIC && !isFollower) throw new NotFoundException('Post not found');
   }
@@ -72,7 +72,7 @@ export class PostsService {
         status: PostStatus.PUBLISHED,
         OR: [
           { authorId: userId },
-          { visibility: PostVisibility.PUBLIC, author: { is: { visibility: 'PUBLIC' } } },
+          { visibility: PostVisibility.PUBLIC, author: { is: { visibility: ProfileVisibility.PUBLIC } } },
           { visibility: PostVisibility.PUBLIC, authorId: { in: followedIds } },
           { visibility: PostVisibility.FOLLOWERS, authorId: { in: followedIds } },
         ],
@@ -89,7 +89,7 @@ export class PostsService {
 
   async getPost(userId: string, postId: string) {
     const post = await this.prisma.post.findFirst({ where: { id: postId, status: PostStatus.PUBLISHED }, include: postInclude });
-    if (!post || (post.visibility !== PostVisibility.PUBLIC && post.authorId !== userId)) {
+    if (!post) {
       throw new NotFoundException('Post not found');
     }
     await this.assertCanViewPost(userId, postId);
