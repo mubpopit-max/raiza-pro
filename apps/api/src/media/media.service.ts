@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { FollowStatus, MediaJobStatus, MediaKind, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
+import { AgeAssuranceStatus, AgeBand, FollowStatus, MediaJobStatus, MediaKind, MediaStatus, PostAgeRating, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { StorageService } from './storage.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
@@ -91,12 +91,19 @@ export class MediaService {
     const asset = await this.prisma.mediaAsset.findFirst({
       where: { id: assetId, status: MediaStatus.READY },
       include: {
-        post: { select: { authorId: true, status: true, visibility: true, author: { select: { visibility: true } } } },
+        post: { select: { authorId: true, status: true, visibility: true, ageRating: true, author: { select: { visibility: true } } } },
         renditions: true,
       },
     });
     if (!asset) throw new NotFoundException('Media asset not found');
     const isOwner = asset.ownerId === userId;
+    if (asset.post && asset.post.ageRating !== PostAgeRating.ALL_AGES) {
+      const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
+      const teenEligible = viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS;
+      const adultEligible = viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED;
+      if (asset.post.ageRating === PostAgeRating.TEEN_13_PLUS && !teenEligible) throw new NotFoundException('Media asset not found');
+      if (asset.post.ageRating === PostAgeRating.ADULT_18_PLUS && !adultEligible) throw new NotFoundException('Media asset not found');
+    }
     let canReadPublishedPost = asset.post?.status === PostStatus.PUBLISHED
       && asset.post.visibility === PostVisibility.PUBLIC
       && asset.post.author.visibility === ProfileVisibility.PUBLIC;
