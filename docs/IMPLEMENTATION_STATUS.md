@@ -124,3 +124,5 @@ Do not generate a release APK until all required product areas are implemented, 
 - Comment authors may delete their own comments; active community owners, admins, and moderators may moderate comments. Hidden/removed parent comments cannot receive replies.
 - Added unit tests for member-only commenting, reply-parent validation, and author deletion.
 - Fixed the TypeScript enum-array narrowing error in community post deletion authorization that had caused the previous API CI runs to fail. The new commit still requires CI verification.
+
+- The Flutter community discussion screen now opens a bilingual comments/replies view from each discussion post, supports posting top-level comments and replies, and refreshes the comment list. The mobile API client includes list/create/delete community-comment methods. Mobile CI for the newest UI commit is still running.
