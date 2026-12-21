@@ -265,6 +265,7 @@ model Report {
   details        String?          @db.VarChar(1000)
   status         ReportStatus     @default(OPEN)
   resolutionNote String?          @db.VarChar(1000)
+  moderationLogs ModerationLog[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   reporter       User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
