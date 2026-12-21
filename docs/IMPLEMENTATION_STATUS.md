@@ -20,14 +20,49 @@ This file distinguishes code committed to the repository from integrations that 
 - Feed, post, and signed-media read endpoints enforce accepted-follower access for follower-only posts and restricted-profile content.
 - S3-compatible object storage adapter using MinIO locally; short-lived presigned uploads, object size/content-type/signature verification, and access-controlled signed read URLs.
 
-## Community API baseline\n\n- `POST /v1/communities` creates a public or private community and its owner membership.\n- `GET /v1/communities` returns visible communities with cursor pagination.\n- `GET /v1/communities/:communityId` returns details subject to private-community membership checks.\n- `POST /v1/communities/:communityId/join` joins public communities or creates a pending request for private communities.\n- `DELETE /v1/communities/:communityId/leave` leaves, except owners must transfer ownership first.\n- `GET /v1/communities/:communityId/members` lists active members.\n- `POST /v1/communities/:communityId/members/:memberId/approve` approves a private join request.\n- `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.\n- `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.\n- Mobile community baseline includes listing public/accessible communities, creating a community, and sending a join request or joining a public group. Private join approvals, member management and community discussions are not yet exposed in the mobile UI.
+## Community API baseline
+
+- `POST /v1/communities` creates a public or private community and its owner membership.
+- `GET /v1/communities` returns visible communities with cursor pagination.
+- `GET /v1/communities/:communityId` returns details subject to private-community membership checks.
+- `POST /v1/communities/:communityId/join` joins public communities or creates a pending request for private communities.
+- `DELETE /v1/communities/:communityId/leave` leaves, except owners must transfer ownership first.
+- `GET /v1/communities/:communityId/members` lists active members.
+- `POST /v1/communities/:communityId/members/:memberId/approve` approves a private join request.
+- `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.
+- `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.
+- Mobile community baseline includes listing public/accessible communities, creating a community, and sending a join request or joining a public group. Private join approvals, member management and community discussions are not yet exposed in the mobile UI.
 
 ## Discovery API baseline
 
 - `GET /v1/discover/search?q=term&limit=10` searches public accounts, public published posts, and public communities.
 - Private accounts and follower-only/private posts are excluded; post authors must be active public accounts; hidden/removed posts are excluded.
-- The current implementation is bounded basic database search, not a production search index or recommendation engine. Ranking, cursor pagination, personalization, and abuse-aware ranking remain open. Mobile search UI is connected to the basic search endpoint.\n\n## Mobile media upload baseline\n\n- The Flutter composer can select an image or video from the gallery, request a signed object-storage upload, stream the file bytes to the signed URL, complete server-side signature/metadata verification, wait for the background processing job, and create a post referencing the ready media asset.
-- A database-backed worker processes images into WebP previews/thumbnails and videos into HLS playlists with multiple bitrate/resolution renditions plus thumbnails. The HLS master/variant playlists and segments are served through authenticated API routes that re-check post visibility on each request. The dev Compose file includes a MinIO bucket initializer and media-worker service.\n- The original upload is retained; optimized WebP previews and HLS renditions are generated asynchronously. Mobile image previews use signed optimized URLs, while video playback uses the protected HLS manifest and segment routes. Production performance/load testing, CDN delivery, and adaptive playback verification on physical Android/iOS devices remain outstanding.\n- Uploads require a reachable API and working S3-compatible storage configuration; no production endpoint or credentials are provisioned in this repository.\n\n## Messaging API baseline\n\n- `POST /v1/messaging/direct` creates or reuses a direct conversation using the recipient username.\n- `GET /v1/messaging/conversations` lists only conversations the signed-in user belongs to.\n- `GET /v1/messaging/conversations/:id/messages` returns paginated messages after membership verification.\n- `POST /v1/messaging/conversations/:id/messages` sends a text message only to a conversation member.\n- `POST /v1/messaging/conversations/:id/read` updates the member read timestamp.\n- Group creation and direct chat UI are implemented; message attachments, typing/presence, push notifications, message encryption beyond transport/storage protections, call UI/WebRTC media transport, and TURN infrastructure remain unimplemented. Signaling relay alone does not establish a working audio/video call.\n\n## Wallet API baseline\n\n- `GET /v1/wallet` returns RZC and RAIZA CASH balances as integer strings, with explicit unit/policy labels.\n- `GET /v1/wallet/transactions` returns paginated ledger entries for the signed-in user.\n- `POST /v1/wallet/transfers` transfers RZC only, atomically debits and credits user accounts, writes balanced debit/credit entries, checks available balance, and supports idempotency keys.\n- There is no public endpoint to mint or top up RZC, and no RAIZA CASH deposit/withdrawal/redemption path. Payment provider settlement and legal/compliance requirements remain unimplemented.\n\n## Current media constraints
+- The current implementation is bounded basic database search, not a production search index or recommendation engine. Ranking, cursor pagination, personalization, and abuse-aware ranking remain open. Mobile search UI is connected to the basic search endpoint.
+
+## Mobile media upload baseline
+
+- The Flutter composer can select an image or video from the gallery, request a signed object-storage upload, stream the file bytes to the signed URL, complete server-side signature/metadata verification, wait for the background processing job, and create a post referencing the ready media asset.
+- A database-backed worker processes images into WebP previews/thumbnails and videos into HLS playlists with multiple bitrate/resolution renditions plus thumbnails. The HLS master/variant playlists and segments are served through authenticated API routes that re-check post visibility on each request. The dev Compose file includes a MinIO bucket initializer and media-worker service.
+- The original upload is retained; optimized WebP previews and HLS renditions are generated asynchronously. Mobile image previews use signed optimized URLs, while video playback uses the protected HLS manifest and segment routes. Production performance/load testing, CDN delivery, and adaptive playback verification on physical Android/iOS devices remain outstanding.
+- Uploads require a reachable API and working S3-compatible storage configuration; no production endpoint or credentials are provisioned in this repository.
+
+## Messaging API baseline
+
+- `POST /v1/messaging/direct` creates or reuses a direct conversation using the recipient username.
+- `GET /v1/messaging/conversations` lists only conversations the signed-in user belongs to.
+- `GET /v1/messaging/conversations/:id/messages` returns paginated messages after membership verification.
+- `POST /v1/messaging/conversations/:id/messages` sends a text message only to a conversation member.
+- `POST /v1/messaging/conversations/:id/read` updates the member read timestamp.
+- Group creation and direct chat UI are implemented; message attachments, typing/presence, push notifications, message encryption beyond transport/storage protections, call UI/WebRTC media transport, and TURN infrastructure remain unimplemented. Signaling relay alone does not establish a working audio/video call.
+
+## Wallet API baseline
+
+- `GET /v1/wallet` returns RZC and RAIZA CASH balances as integer strings, with explicit unit/policy labels.
+- `GET /v1/wallet/transactions` returns paginated ledger entries for the signed-in user.
+- `POST /v1/wallet/transfers` transfers RZC only, atomically debits and credits user accounts, writes balanced debit/credit entries, checks available balance, and supports idempotency keys.
+- There is no public endpoint to mint or top up RZC, and no RAIZA CASH deposit/withdrawal/redemption path. Payment provider settlement and legal/compliance requirements remain unimplemented.
+
+## Current media constraints
 
 - Images: JPEG, PNG, WebP; maximum 25 MiB.
 - Videos: MP4, WebM; maximum 250 MiB.
@@ -38,7 +73,7 @@ This file distinguishes code committed to the repository from integrations that 
 ## Not yet complete
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation.
-- Mobile UI flows still missing: password recovery, profile editing, session management, camera capture, community moderation/member administration, media editing tools, live updates for messages outside an open chat, and voice/video call UI/media transport. The direct chat UI uses REST refresh/send; it is not yet a real-time socket experience. API client and screens have not been exercised end-to-end against a deployed server.
+- Mobile UI flows still missing: password recovery, profile editing, session management, camera capture, community moderation/member administration, media editing tools, live updates for messages outside an open chat, and voice/video call UI/media transport. The direct chat UI receives live message events over Socket.IO and uses REST for send/history fallback; real-time delivery has not yet been validated against a deployed server. API client and screens have not been exercised end-to-end against a deployed server.
 - Community discussion posts/feed, event scheduling, invitations, member bans, owner transfer, granular community moderation settings, and comprehensive community tests.
 - Search baseline: authenticated `GET /v1/discover/search?q=...` returns public active accounts, public published posts from public active accounts, and public communities. Private profiles/posts and hidden/removed posts are excluded. This is basic database search, not yet full-text indexing, cursor pagination, ranking or personalized recommendations.
 - Creator Studio baseline: authenticated `GET /v1/creator/studio/overview` returns follower/following counts, published post count, likes, comments, unique daily post views, and recent posts. Revenue remains unmeasured and is not fabricated. Feed views are privacy-checked and deduplicated per viewer/post/UTC day.
