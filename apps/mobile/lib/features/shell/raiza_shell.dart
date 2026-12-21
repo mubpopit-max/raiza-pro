@@ -383,9 +383,15 @@ class _FeedPageState extends State<_FeedPage> {
                       const SizedBox(width: 6),
                       Text('${counts['reactions'] ?? 0}'),
                       const SizedBox(width: 18),
-                      const Icon(Icons.mode_comment_outlined, size: 18, color: RaizaColors.cyan),
-                      const SizedBox(width: 6),
-                      Text('${counts['comments'] ?? 0}'),
+                      TextButton.icon(
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => _CommentsSheet(api: widget.api, postId: post['id'].toString(), isArabic: ar),
+                        ),
+                        icon: const Icon(Icons.mode_comment_outlined),
+                        label: Text('${counts['comments'] ?? 0}'),
+                      ),
                       const Spacer(),
                       TextButton.icon(
                         onPressed: () async { try { await widget.api.toggleLike(post['id'].toString()); await _reload(); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); } },
@@ -400,6 +406,117 @@ class _FeedPageState extends State<_FeedPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _CommentsSheet extends StatefulWidget {
+  const _CommentsSheet({required this.api, required this.postId, required this.isArabic});
+  final RaizaApiClient api;
+  final String postId;
+  final bool isArabic;
+
+  @override
+  State<_CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<_CommentsSheet> {
+  final _controller = TextEditingController();
+  late Future<Map<String, dynamic>> _comments;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _comments = widget.api.getComments(widget.postId);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _comments = widget.api.getComments(widget.postId));
+    await _comments;
+  }
+
+  Future<void> _send() async {
+    final value = _controller.text.trim();
+    if (value.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await widget.api.createComment(widget.postId, value);
+      _controller.clear();
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: 0.82,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(ar ? 'التعليقات' : 'Comments', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          Expanded(
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _comments,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
+                final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+                if (items.isEmpty) return Center(child: Text(ar ? 'كن أول من يعلّق.' : 'Be the first to comment.'));
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = Map<String, dynamic>.from(items[index] as Map);
+                    final author = Map<String, dynamic>.from(item['author'] as Map? ?? {});
+                    final replies = item['replies'] as List<dynamic>? ?? [];
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text((author['displayName'] ?? author['username'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text((item['content'] ?? '').toString()),
+                      ),
+                      ...replies.map((raw) {
+                        final reply = Map<String, dynamic>.from(raw as Map);
+                        final replyAuthor = Map<String, dynamic>.from(reply['author'] as Map? ?? {});
+                        return Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 28),
+                          child: ListTile(
+                            dense: true,
+                            title: Text((replyAuthor['displayName'] ?? replyAuthor['username'] ?? '').toString()),
+                            subtitle: Text((reply['content'] ?? '').toString()),
+                          ),
+                        );
+                      }),
+                      const Divider(height: 1),
+                    ]);
+                  },
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, MediaQuery.viewInsetsOf(context).bottom + 8),
+            child: Row(children: [
+              Expanded(child: TextField(controller: _controller, maxLength: 1000, minLines: 1, maxLines: 3, decoration: InputDecoration(hintText: ar ? 'اكتب تعليقاً...' : 'Write a comment...', counterText: ''))),
+              IconButton(onPressed: _sending ? null : _send, icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send, color: RaizaColors.cyan)),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
