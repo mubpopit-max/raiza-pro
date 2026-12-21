@@ -66,7 +66,7 @@ export class SocialService {
       },
     });
     if (!profile) throw new NotFoundException('Account not found');
-    if (profile.visibility === ProfileVisibility.PRIVATE && !(await this.isAcceptedFollower(viewerId, targetId))) {
+    if (profile.visibility !== ProfileVisibility.PUBLIC && !(await this.isAcceptedFollower(viewerId, targetId))) {
       throw new NotFoundException('Account not found');
     }
     return profile;
