@@ -6,6 +6,7 @@ import 'package:mime/mime.dart';
 
 import '../../core/network/raiza_api_client.dart';
 import '../../core/theme/raiza_theme.dart';
+import '../creator_studio/creator_studio_screen.dart';
 
 class RaizaShell extends StatefulWidget {
   const RaizaShell({
@@ -516,6 +517,15 @@ class _ProfilePageState extends State<_ProfilePage> {
         Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 24),
         ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(ar ? 'حالة الحساب' : 'Account status'), subtitle: Text((user['status'] ?? (ar ? 'نشط' : 'Active')).toString())),
+        ListTile(
+          leading: const Icon(Icons.insights_outlined, color: RaizaColors.cyan),
+          title: Text(ar ? 'استوديو المبدعين' : 'Creator Studio'),
+          subtitle: Text(ar ? 'إحصاءات المحتوى والجمهور' : 'Content and audience analytics'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => CreatorStudioScreen(api: widget.api, isArabic: ar),
+          )),
+        ),
         const SizedBox(height: 20),
         OutlinedButton.icon(onPressed: widget.onLogout, icon: const Icon(Icons.logout), label: Text(ar ? 'تسجيل الخروج' : 'Sign out')),
       ]);
