@@ -8,7 +8,7 @@ import { FeedQueryDto } from './dto/feed-query.dto';
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
   mediaAsset: { select: { id: true, kind: true, status: true, mimeType: true, sizeBytes: true, width: true, height: true, durationMs: true } },
-  _count: { select: { comments: true, reactions: true } },
+  _count: { select: { comments: { where: { status: CommentStatus.PUBLISHED } }, reactions: true } },
 } as const;
 
 @Injectable()
