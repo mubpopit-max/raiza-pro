@@ -21,7 +21,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     super.initState();
     _conversations = widget.api.listConversations();
     widget.api.getProfile().then((profile) {
-      if (mounted) setState(() => _myUserId = profile['id']?.toString());
+      if (mounted) { setState(() => _myUserId = profile['id']?.toString()); }
     });
   }
 
@@ -54,7 +54,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
           ));
         }
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+        if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
       }
     }
     username.dispose();
@@ -149,7 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) { setState(() => _sending = false); }
     }
   }
 
