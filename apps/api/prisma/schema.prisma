@@ -225,6 +225,7 @@ model Comment {
   replies   Comment[] @relation("CommentReplies")
   status    CommentStatus @default(PUBLISHED)
   @@index([postId, createdAt, id])
+  @@index([status, postId, createdAt])
   @@index([authorId, createdAt])
   @@index([parentId, createdAt])
 }
