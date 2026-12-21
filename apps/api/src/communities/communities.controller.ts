@@ -1,0 +1,59 @@
+import { Controller, Delete, Get, Param, ParseUUIDPipe, Post, Body, Query, Req, UseGuards } from '@nestjs/common';
+import { AccessTokenGuard } from '../auth/access-token.guard';
+import { CommunitiesService } from './communities.service';
+import { CreateCommunityDto } from './dto/create-community.dto';
+import { CommunityQueryDto } from './dto/community-query.dto';
+import { SetMemberRoleDto } from './dto/set-member-role.dto';
+
+type AuthenticatedRequest = { user: { sub: string } };
+
+@UseGuards(AccessTokenGuard)
+@Controller('communities')
+export class CommunitiesController {
+  constructor(private readonly communities: CommunitiesService) {}
+
+  @Post()
+  create(@Req() req: AuthenticatedRequest, @Body() dto: CreateCommunityDto) {
+    return this.communities.create(req.user.sub, dto);
+  }
+
+  @Get()
+  list(@Req() req: AuthenticatedRequest, @Query() query: CommunityQueryDto) {
+    return this.communities.list(req.user.sub, query);
+  }
+
+  @Get(':communityId')
+  detail(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string) {
+    return this.communities.detail(req.user.sub, id);
+  }
+
+  @Post(':communityId/join')
+  join(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string) {
+    return this.communities.join(req.user.sub, id);
+  }
+
+  @Delete(':communityId/leave')
+  leave(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string) {
+    return this.communities.leave(req.user.sub, id);
+  }
+
+  @Get(':communityId/members')
+  members(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Query() query: CommunityQueryDto) {
+    return this.communities.listMembers(req.user.sub, id, query);
+  }
+
+  @Post(':communityId/members/:memberId/approve')
+  approve(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {
+    return this.communities.approve(req.user.sub, id, memberId);
+  }
+
+  @Post(':communityId/members/:memberId/role')
+  setRole(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string, @Body() dto: SetMemberRoleDto) {
+    return this.communities.setRole(req.user.sub, id, memberId, dto.role);
+  }
+
+  @Delete(':communityId/members/:memberId')
+  removeMember(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {
+    return this.communities.removeMember(req.user.sub, id, memberId);
+  }
+}
