@@ -33,8 +33,9 @@
 
 - `apps/mobile/` — Flutter mobile application (Android first).
 - `docs/` — product foundation and architecture decisions.
-- Future backend, web, infrastructure, and testing projects will be added after their architecture is explicitly selected.
+- `apps/api/` — NestJS backend with PostgreSQL/Prisma identity foundation; Redis is provisioned for local development but not yet integrated.
+- `docs/` — product foundation and architecture decisions.
 
 ## Development status
 
-**Stage 1 — Mobile foundation.** Flutter is confirmed for the mobile app. The initial source scaffold is being established. This is not yet a production-ready social platform; backend services, media delivery, moderation, payments, and release pipelines remain to be implemented and tested.
+**Current status — foundation under active development.** Flutter mobile scaffold and NestJS identity foundation are in the repository. Account verification, password recovery, protected profile endpoints, and database migration sources have been added, but the CI build is still being validated and external SMTP/database services are not deployed. This is not a production-ready social platform. Video, discovery, live, messaging, wallet, market, moderation, administration, and release systems remain to be implemented and tested.
