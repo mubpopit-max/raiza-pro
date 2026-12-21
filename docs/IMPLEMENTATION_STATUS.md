@@ -39,7 +39,8 @@ This file distinguishes code committed to the repository from integrations that 
 - Mobile UI flows for account verification, password recovery, profile, session management, feed, discovery, communities, capture, upload, playback, comments, and reactions. API client has not yet been exercised end-to-end against a deployed server.
 - Community discussion posts/feed, event scheduling, invitations, member bans, owner transfer, granular community moderation settings, and comprehensive community tests.
 - Search baseline: authenticated `GET /v1/discover/search?q=...` returns public active accounts, public published posts from public active accounts, and public communities. Private profiles/posts and hidden/removed posts are excluded. This is basic database search, not yet full-text indexing, cursor pagination, ranking or personalized recommendations.
-- Creator studio and editing pipeline; live streaming; real-time messaging, voice/video calls.
+- Creator Studio baseline: authenticated `GET /v1/creator/studio/overview` returns the current user's follower/following counts, published post count, likes, comments, and recent posts. Views and revenue are explicitly null because they are not yet measured.
+- Creator Studio editing pipeline, post scheduling, view analytics, and revenue analytics; live streaming; real-time messaging, voice/video calls.
 - Wallet, RZC ledger, RAIZA CASH creator settlements, marketplace, memberships and subscriptions.
 - Age assurance, content classification/moderation, reporting, appeals, audit trails, abuse detection, admin analytics.
 - MFA/passkeys, account export/deletion, accessibility, performance/load testing, security review, backup/restore and observability.
