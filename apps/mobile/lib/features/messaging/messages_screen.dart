@@ -61,13 +61,52 @@ class _MessagesScreenState extends State<MessagesScreen> {
     username.dispose();
   }
 
+  Future<void> _newGroup() async {
+    final title = TextEditingController();
+    final members = TextEditingController();
+    final ar = widget.isArabic;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(ar ? 'مجموعة جديدة' : 'New group'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: InputDecoration(labelText: ar ? 'اسم المجموعة' : 'Group name')),
+          TextField(controller: members, decoration: InputDecoration(labelText: ar ? 'أسماء المستخدمين مفصولة بفواصل' : 'Usernames separated by commas')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(ar ? 'إنشاء' : 'Create')),
+        ],
+      ),
+    );
+    if (accepted == true && title.text.trim().isNotEmpty) {
+      final usernames = members.text.split(',').map((value) => value.trim()).where((value) => value.isNotEmpty).toSet().toList();
+      try {
+        final result = await widget.api.createGroupConversation(title: title.text.trim(), memberUsernames: usernames);
+        await _reload();
+        if (mounted) {
+          await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ChatScreen(api: widget.api, conversationId: result['id'].toString(), isArabic: ar),
+          ));
+        }
+      } catch (error) {
+        if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
+      }
+    }
+    title.dispose();
+    members.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
     return Scaffold(
       appBar: AppBar(
         title: Text(ar ? 'الرسائل' : 'Messages'),
-        actions: [IconButton(onPressed: _newConversation, icon: const Icon(Icons.edit_square))],
+        actions: [
+          IconButton(onPressed: _newGroup, icon: const Icon(Icons.group_add_outlined)),
+          IconButton(onPressed: _newConversation, icon: const Icon(Icons.edit_square)),
+        ],
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _conversations,
