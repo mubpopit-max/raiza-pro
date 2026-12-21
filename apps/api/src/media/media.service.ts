@@ -147,7 +147,7 @@ export class MediaService {
   }
 
   async getHlsVariant(userId: string, assetId: string, variant: string) {
-    if (!/^(360p|720p)$/.test(variant)) throw new NotFoundException('Video rendition not found');
+    if (!/^(144p|240p|360p|720p)$/.test(variant)) throw new NotFoundException('Video rendition not found');
     const asset = await this.findReadableAsset(userId, assetId);
     const rendition = asset.renditions.find((item) => item.kind === 'HLS_VARIANT' && item.name === variant);
     if (!rendition) throw new NotFoundException('Video rendition not found');
