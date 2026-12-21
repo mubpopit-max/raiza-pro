@@ -96,6 +96,22 @@ export class PostsService {
     return this.serializePost(post);
   }
 
+  async recordView(userId: string, postId: string) {
+    const post = await this.getPost(userId, postId);
+    if (post.author.id === userId) return { recorded: false, reason: 'OWN_POST' };
+    const now = new Date();
+    const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    try {
+      await this.prisma.postView.create({
+        data: { postId, viewerId: userId, day },
+      });
+      return { recorded: true };
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002') return { recorded: false, reason: 'ALREADY_COUNTED_TODAY' };
+      throw error;
+    }
+  }
+
   async deletePost(userId: string, postId: string) {
     const post = await this.prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } });
     if (!post) throw new NotFoundException('Post not found');
