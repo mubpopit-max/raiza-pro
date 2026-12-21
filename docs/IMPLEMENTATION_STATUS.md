@@ -18,7 +18,13 @@ This file distinguishes code committed to the repository from integrations that 
 - Feed, post, and signed-media read endpoints enforce accepted-follower access for follower-only posts and restricted-profile content.
 - S3-compatible object storage adapter using MinIO locally; short-lived presigned uploads, object size/content-type/signature verification, and access-controlled signed read URLs.
 
-## Community API baseline\n\n- `POST /v1/communities` creates a public or private community and its owner membership.\n- `GET /v1/communities` returns visible communities with cursor pagination.\n- `GET /v1/communities/:communityId` returns details subject to private-community membership checks.\n- `POST /v1/communities/:communityId/join` joins public communities or creates a pending request for private communities.\n- `DELETE /v1/communities/:communityId/leave` leaves, except owners must transfer ownership first.\n- `GET /v1/communities/:communityId/members` lists active members.\n- `POST /v1/communities/:communityId/members/:memberId/approve` approves a private join request.\n- `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.\n- `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.\n- This is a backend baseline; no mobile community screens or end-to-end verification have been completed yet.\n\n## Current media constraints
+## Community API baseline\n\n- `POST /v1/communities` creates a public or private community and its owner membership.\n- `GET /v1/communities` returns visible communities with cursor pagination.\n- `GET /v1/communities/:communityId` returns details subject to private-community membership checks.\n- `POST /v1/communities/:communityId/join` joins public communities or creates a pending request for private communities.\n- `DELETE /v1/communities/:communityId/leave` leaves, except owners must transfer ownership first.\n- `GET /v1/communities/:communityId/members` lists active members.\n- `POST /v1/communities/:communityId/members/:memberId/approve` approves a private join request.\n- `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.\n- `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.\n- This is a backend baseline; no mobile community screens or end-to-end verification have been completed yet.
+
+## Discovery API baseline
+
+- `GET /v1/discover/search?q=term&limit=10` searches public accounts, public published posts, and public communities.
+- Private accounts and follower-only/private posts are excluded; post authors must be active public accounts; hidden/removed posts are excluded.
+- The current implementation is bounded basic database search, not a production search index or recommendation engine. Ranking, cursor pagination, personalization, abuse-aware ranking, and mobile discovery UI remain open.\n\n## Current media constraints
 
 - Images: JPEG, PNG, WebP; maximum 25 MiB.
 - Videos: MP4, WebM; maximum 250 MiB.
@@ -31,7 +37,7 @@ This file distinguishes code committed to the repository from integrations that 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation.
 - Mobile UI flows for account verification, password recovery, profile, session management, feed, capture, upload, playback, comments, and reactions.
 - Community discussion posts/feed, event scheduling, invitations, member bans, owner transfer, granular community moderation settings, and comprehensive community tests.
-- Search, discovery, ranking and recommendation engine.
+- Search baseline: authenticated `GET /v1/discover/search?q=...` returns public active accounts, public published posts from public active accounts, and public communities. Private profiles/posts and hidden/removed posts are excluded. This is basic database search, not yet full-text indexing, cursor pagination, ranking or personalized recommendations.
 - Creator studio and editing pipeline; live streaming; real-time messaging, voice/video calls.
 - Wallet, RZC ledger, RAIZA CASH creator settlements, marketplace, memberships and subscriptions.
 - Age assurance, content classification/moderation, reporting, appeals, audit trails, abuse detection, admin analytics.
