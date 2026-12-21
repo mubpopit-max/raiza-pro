@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../core/network/raiza_api_client.dart';
 import '../../core/theme/raiza_theme.dart';
 
 class RaizaShell extends StatefulWidget {
@@ -19,138 +20,475 @@ class RaizaShell extends StatefulWidget {
 }
 
 class _RaizaShellState extends State<RaizaShell> {
+  final RaizaApiClient _api = RaizaApiClient();
   int _selectedIndex = 0;
+  bool _checkingSession = true;
+  bool _signedIn = false;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
 
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  @override
+  void dispose() {
+    _api.close();
+    super.dispose();
+  }
+
+  Future<void> _restoreSession() async {
+    var valid = false;
+    if (await _api.hasSession()) {
+      try {
+        await _api.getProfile();
+        valid = true;
+      } on RaizaApiException {
+        await _api.clearTokens();
+      }
+    }
+    if (mounted) setState(() {
+      _signedIn = valid;
+      _checkingSession = false;
+    });
+  }
+
+  void _onLogin() {
+    if (mounted) setState(() => _signedIn = true);
+  }
+
+  Future<void> _logout() async {
+    try {
+      await _api.logout();
+    } finally {
+      if (mounted) setState(() {
+        _signedIn = false;
+        _selectedIndex = 0;
+      });
+    }
+  }
+
   List<String> get _labels => _isArabic
-      ? const ['الرئيسية', 'استكشف', 'إنشاء', 'الرسائل', 'حسابي']
-      : const ['Home', 'Discover', 'Create', 'Messages', 'Profile'];
+      ? const ['الرئيسية', 'استكشف', 'المجتمعات', 'إنشاء', 'حسابي']
+      : const ['Home', 'Discover', 'Communities', 'Create', 'Profile'];
 
   @override
   Widget build(BuildContext context) {
+    if (_checkingSession) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!_signedIn) {
+      return _LoginPanel(
+        api: _api,
+        isArabic: _isArabic,
+        onLogin: _onLogin,
+        onLocaleChanged: widget.onLocaleChanged,
+      );
+    }
+
     final labels = _labels;
-    final titles = _isArabic
-        ? const ['رايزا برو', 'اكتشف', 'أنشئ محتواك', 'الرسائل', 'ملفك الشخصي']
-        : const ['RAIZA PRO', 'Discover', 'Create', 'Messages', 'Your profile'];
+    final pages = <Widget>[
+      _FeedPage(api: _api, isArabic: _isArabic),
+      _DiscoveryPage(api: _api, isArabic: _isArabic),
+      _CommunitiesPage(api: _api, isArabic: _isArabic),
+      _CreatePostPage(api: _api, isArabic: _isArabic),
+      _ProfilePage(api: _api, isArabic: _isArabic, onLogout: _logout),
+    ];
 
     return Directionality(
       textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'RAIZA PRO',
-            style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1),
-          ),
+          title: const Text('RAIZA PRO', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
           actions: [
             TextButton(
-              onPressed: () => widget.onLocaleChanged(
-                _isArabic ? const Locale('en') : const Locale('ar'),
-              ),
+              onPressed: () => widget.onLocaleChanged(_isArabic ? const Locale('en') : const Locale('ar')),
               child: Text(_isArabic ? 'EN' : 'عربي'),
             ),
             const SizedBox(width: 8),
           ],
         ),
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
+        body: SafeArea(child: IndexedStack(index: _selectedIndex, children: pages)),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: labels[0]),
+            NavigationDestination(icon: const Icon(Icons.explore_outlined), selectedIcon: const Icon(Icons.explore_rounded), label: labels[1]),
+            NavigationDestination(icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups_rounded), label: labels[2]),
+            NavigationDestination(icon: const Icon(Icons.add_circle_outline_rounded), selectedIcon: const Icon(Icons.add_circle_rounded), label: labels[3]),
+            NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: labels[4]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginPanel extends StatefulWidget {
+  const _LoginPanel({required this.api, required this.isArabic, required this.onLogin, required this.onLocaleChanged});
+  final RaizaApiClient api;
+  final bool isArabic;
+  final VoidCallback onLogin;
+  final ValueChanged<Locale> onLocaleChanged;
+
+  @override
+  State<_LoginPanel> createState() => _LoginPanelState();
+}
+
+class _LoginPanelState extends State<_LoginPanel> {
+  final _identifier = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _identifier.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_identifier.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = widget.isArabic ? 'أدخل بيانات الدخول.' : 'Enter your sign-in details.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await widget.api.login(identifier: _identifier.text.trim(), password: _password.text);
+      widget.onLogin();
+    } on RaizaApiException catch (error) {
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('RAIZA PRO'),
+          actions: [TextButton(onPressed: () => widget.onLocaleChanged(ar ? const Locale('en') : const Locale('ar')), child: Text(ar ? 'EN' : 'عربي'))],
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [RaizaColors.electricBlue, RaizaColors.purple],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: RaizaColors.electricBlue.withValues(alpha: 0.24),
-                          blurRadius: 36,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: const SizedBox(
-                      width: 88,
-                      height: 88,
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        size: 54,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                  const Icon(Icons.bolt_rounded, size: 64, color: RaizaColors.cyan),
+                  const SizedBox(height: 16),
+                  Text(ar ? 'أبعد من التواصل' : 'Beyond Connection', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 28),
+                  TextField(controller: _identifier, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني أو اسم المستخدم' : 'Email or username', border: const OutlineInputBorder())),
+                  const SizedBox(height: 14),
+                  TextField(controller: _password, obscureText: true, onSubmitted: (_) => _submit(), decoration: InputDecoration(labelText: ar ? 'كلمة المرور' : 'Password', border: const OutlineInputBorder())),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(ar ? 'تسجيل الدخول' : 'Sign in')),
+                  const SizedBox(height: 12),
                   Text(
-                    titles[_selectedIndex],
+                    widget.api.isConfigured
+                      ? (ar ? 'تسجيل الحسابات الجديدة والتحقق من البريد سيُضافان في واجهة التسجيل التالية.' : 'Account registration and email verification will be added in the next onboarding flow.')
+                      : (ar ? 'لم يُحدد عنوان الخادم بعد. اضبط RAIZA_API_BASE_URL قبل تشغيل التطبيق.' : 'The API server URL is not configured. Set RAIZA_API_BASE_URL before running the app.'),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _isArabic
-                        ? 'أبعد من التواصل'
-                        : 'Beyond Connection',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: RaizaColors.cyan,
-                          letterSpacing: 0.4,
-                        ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    _isArabic
-                        ? 'هذه نواة التطبيق البرمجية. ستُبنى وظائف الفيديو والحسابات والتواصل على مراحل، مع الالتزام بالهوية البصرية المعتمدة.'
-                        : 'This is the application foundation. Video, accounts, and social features will be implemented in stages while preserving the approved visual identity.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: RaizaColors.textSecondary,
-                          height: 1.6,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) {
-            setState(() => _selectedIndex = index);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: labels[0],
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.explore_outlined),
-              selectedIcon: const Icon(Icons.explore_rounded),
-              label: labels[1],
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.add_circle_outline_rounded),
-              selectedIcon: const Icon(Icons.add_circle_rounded),
-              label: labels[2],
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.chat_bubble_outline_rounded),
-              selectedIcon: const Icon(Icons.chat_bubble_rounded),
-              label: labels[3],
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline_rounded),
-              selectedIcon: const Icon(Icons.person_rounded),
-              label: labels[4],
-            ),
-          ],
-        ),
       ),
     );
   }
+}
+
+class _FeedPage extends StatefulWidget {
+  const _FeedPage({required this.api, required this.isArabic});
+  final RaizaApiClient api;
+  final bool isArabic;
+  @override
+  State<_FeedPage> createState() => _FeedPageState();
+}
+
+class _FeedPageState extends State<_FeedPage> {
+  late Future<Map<String, dynamic>> _feed;
+  @override
+  void initState() { super.initState(); _feed = widget.api.getFeed(); }
+  Future<void> _reload() async { setState(() => _feed = widget.api.getFeed()); await _feed; }
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _feed,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
+        final items = (snapshot.data?['items'] as List<dynamic>? ?? []);
+        if (items.isEmpty) return RefreshIndicator(onRefresh: _reload, child: ListView(children: [const SizedBox(height: 100), Icon(Icons.dynamic_feed_outlined, size: 52, color: RaizaColors.cyan), const SizedBox(height: 16), Center(child: Text(ar ? 'لا توجد منشورات بعد. ابدأ بنشر أول محتوى.' : 'No posts yet. Create the first post.'))]));
+        return RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView.separated(
+            padding: const EdgeInsets.all(14),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final post = Map<String, dynamic>.from(items[index] as Map);
+              final author = Map<String, dynamic>.from((post['author'] as Map?) ?? {});
+              final counts = Map<String, dynamic>.from((post['_count'] as Map?) ?? {});
+              final media = post['mediaAsset'] as Map?;
+              return Card(
+                color: RaizaColors.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text((author['displayName'] ?? author['username'] ?? 'RAIZA PRO').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if ((author['username'] ?? '').toString().isNotEmpty) Text('@${author['username']}', style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 12),
+                    if ((post['content'] ?? '').toString().isNotEmpty) Text(post['content'].toString()),
+                    if (media != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(ar ? 'مرفق وسائط: العرض داخل التطبيق قيد الربط.' : 'Media attachment: in-app playback integration is pending.', style: Theme.of(context).textTheme.bodySmall)),
+                    const Divider(height: 24),
+                    Row(children: [
+                      Icon(Icons.favorite_border, size: 18, color: RaizaColors.cyan),
+                      const SizedBox(width: 6),
+                      Text('${counts['reactions'] ?? 0}'),
+                      const SizedBox(width: 18),
+                      Icon(Icons.mode_comment_outlined, size: 18, color: RaizaColors.cyan),
+                      const SizedBox(width: 6),
+                      Text('${counts['comments'] ?? 0}'),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () async { try { await widget.api.toggleLike(post['id'].toString()); await _reload(); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); } },
+                        icon: const Icon(Icons.favorite_border),
+                        label: Text(ar ? 'إعجاب' : 'Like'),
+                      ),
+                    ]),
+                  ]),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DiscoveryPage extends StatefulWidget {
+  const _DiscoveryPage({required this.api, required this.isArabic});
+  final RaizaApiClient api;
+  final bool isArabic;
+  @override
+  State<_DiscoveryPage> createState() => _DiscoveryPageState();
+}
+
+class _DiscoveryPageState extends State<_DiscoveryPage> {
+  final _query = TextEditingController();
+  Map<String, dynamic>? _results;
+  bool _busy = false;
+  String? _error;
+  Future<void> _search() async {
+    if (_query.text.trim().length < 2) return;
+    setState(() { _busy = true; _error = null; });
+    try { _results = await widget.api.search(_query.text.trim()); }
+    catch (e) { _error = e.toString(); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+  @override
+  void dispose() { _query.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    final results = _results;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      TextField(controller: _query, textInputAction: TextInputAction.search, onSubmitted: (_) => _search(), decoration: InputDecoration(hintText: ar ? 'ابحث عن أشخاص ومنشورات ومجتمعات' : 'Search people, posts and communities', prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(onPressed: _busy ? null : _search, icon: const Icon(Icons.arrow_forward)))),
+      if (_busy) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+      if (_error != null) Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+      if (results != null) ...[
+        _ResultSection(title: ar ? 'الحسابات' : 'People', values: results['users'] as List<dynamic>? ?? [], label: (v) => '@${v['username']}'),
+        _ResultSection(title: ar ? 'المنشورات' : 'Posts', values: results['posts'] as List<dynamic>? ?? [], label: (v) => (v['content'] ?? '').toString()),
+        _ResultSection(title: ar ? 'المجتمعات' : 'Communities', values: results['communities'] as List<dynamic>? ?? [], label: (v) => (v['description'] ?? '').toString()),
+      ],
+    ]);
+  }
+}
+
+class _ResultSection extends StatelessWidget {
+  const _ResultSection({required this.title, required this.values, required this.label});
+  final String title;
+  final List<dynamic> values;
+  final String Function(Map<String, dynamic>) label;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const SizedBox(height: 18),
+    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
+    if (values.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('—', style: Theme.of(context).textTheme.bodySmall)),
+    ...values.map((raw) { final v = Map<String, dynamic>.from(raw as Map); return ListTile(contentPadding: EdgeInsets.zero, title: Text((v['displayName'] ?? v['name'] ?? v['content'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: Text(label(v), maxLines: 2, overflow: TextOverflow.ellipsis)); }),
+  ]);
+}
+
+class _CommunitiesPage extends StatefulWidget {
+  const _CommunitiesPage({required this.api, required this.isArabic});
+  final RaizaApiClient api;
+  final bool isArabic;
+  @override
+  State<_CommunitiesPage> createState() => _CommunitiesPageState();
+}
+
+class _CommunitiesPageState extends State<_CommunitiesPage> {
+  late Future<Map<String, dynamic>> _communities;
+  @override
+  void initState() { super.initState(); _communities = widget.api.listCommunities(); }
+  Future<void> _reload() async { setState(() => _communities = widget.api.listCommunities()); await _communities; }
+  Future<void> _create() async {
+    final name = TextEditingController();
+    final slug = TextEditingController();
+    final ar = widget.isArabic;
+    final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text(ar ? 'إنشاء مجتمع' : 'Create community'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: InputDecoration(labelText: ar ? 'اسم المجتمع' : 'Community name')),
+        TextField(controller: slug, decoration: InputDecoration(labelText: ar ? 'المعرّف اللاتيني (مثال: tech-talk)' : 'Slug (e.g. tech-talk)')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(ar ? 'إلغاء' : 'Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(ar ? 'إنشاء' : 'Create'))],
+    ));
+    if (accepted == true && name.text.trim().isNotEmpty && slug.text.trim().isNotEmpty) {
+      try { await widget.api.createCommunity(name: name.text.trim(), slug: slug.text.trim()); await _reload(); }
+      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+    }
+    name.dispose(); slug.dispose();
+  }
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _communities,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
+        final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+        return RefreshIndicator(onRefresh: _reload, child: ListView(padding: const EdgeInsets.all(14), children: [
+          Align(alignment: AlignmentDirectional.centerEnd, child: FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: Text(ar ? 'مجتمع جديد' : 'New community'))),
+          if (items.isEmpty) Padding(padding: const EdgeInsets.only(top: 70), child: Center(child: Text(ar ? 'لا توجد مجتمعات بعد.' : 'No communities yet.'))),
+          ...items.map((raw) {
+            final item = Map<String, dynamic>.from(raw as Map);
+            final count = (item['_count'] as Map?)?['members'] ?? 0;
+            return Card(color: RaizaColors.surface, child: ListTile(
+              title: Text((item['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${item['description'] ?? ''}\n$count ${ar ? 'عضو' : 'members'}'),
+              isThreeLine: true,
+              trailing: IconButton(icon: const Icon(Icons.group_add_outlined, color: RaizaColors.cyan), onPressed: () async {
+                try { final result = await widget.api.joinCommunity(item['id'].toString()); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['status'] == 'PENDING' ? (ar ? 'أُرسل طلب الانضمام.' : 'Join request sent.') : (ar ? 'تم الانضمام.' : 'Joined.')))); await _reload(); }
+                catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+              }),
+            ));
+          }),
+        ]));
+      },
+    );
+  }
+}
+
+class _CreatePostPage extends StatefulWidget {
+  const _CreatePostPage({required this.api, required this.isArabic});
+  final RaizaApiClient api;
+  final bool isArabic;
+  @override
+  State<_CreatePostPage> createState() => _CreatePostPageState();
+}
+
+class _CreatePostPageState extends State<_CreatePostPage> {
+  final _content = TextEditingController();
+  bool _busy = false;
+  String? _message;
+  @override
+  void dispose() { _content.dispose(); super.dispose(); }
+  Future<void> _publish() async {
+    if (_content.text.trim().isEmpty) return;
+    setState(() { _busy = true; _message = null; });
+    try {
+      await widget.api.createPost(_content.text.trim());
+      _content.clear();
+      setState(() => _message = widget.isArabic ? 'نُشر المحتوى بنجاح.' : 'Post published.');
+    } catch (e) { setState(() => _message = e.toString()); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text(ar ? 'أنشئ منشوراً' : 'Create a post', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 18),
+      TextField(controller: _content, minLines: 6, maxLines: 12, maxLength: 2200, decoration: InputDecoration(hintText: ar ? 'ما الذي تريد مشاركته؟' : 'What would you like to share?', border: const OutlineInputBorder())),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: _busy ? null : _publish, icon: const Icon(Icons.publish), label: Text(_busy ? (ar ? 'جارٍ النشر...' : 'Publishing...') : (ar ? 'نشر' : 'Publish'))),
+      if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!)),
+      Padding(padding: const EdgeInsets.only(top: 18), child: Text(ar ? 'رفع الصور والفيديوهات ومعالجتها قيد التنفيذ؛ النشر النصي متاح عبر API.' : 'Image/video upload and processing are still being built; text publishing is connected to the API.', style: Theme.of(context).textTheme.bodySmall)),
+    ]);
+  }
+}
+
+class _ProfilePage extends StatefulWidget {
+  const _ProfilePage({required this.api, required this.isArabic, required this.onLogout});
+  final RaizaApiClient api;
+  final bool isArabic;
+  final Future<void> Function() onLogout;
+  @override
+  State<_ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<_ProfilePage> {
+  late Future<Map<String, dynamic>> _profile;
+  @override
+  void initState() { super.initState(); _profile = widget.api.getProfile(); }
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
+    future: _profile,
+    builder: (context, snapshot) {
+      final ar = widget.isArabic;
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: () async { setState(() => _profile = widget.api.getProfile()); }, isArabic: ar);
+      final user = Map<String, dynamic>.from((snapshot.data?['user'] as Map?) ?? snapshot.data ?? {});
+      return ListView(padding: const EdgeInsets.all(20), children: [
+        const CircleAvatar(radius: 38, backgroundColor: RaizaColors.surface, child: Icon(Icons.person, size: 38, color: RaizaColors.cyan)),
+        const SizedBox(height: 14),
+        Text((user['displayName'] ?? '').toString(), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 24),
+        ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(ar ? 'حالة الحساب' : 'Account status'), subtitle: Text((user['status'] ?? (ar ? 'نشط' : 'Active')).toString())),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(onPressed: widget.onLogout, icon: const Icon(Icons.logout), label: Text(ar ? 'تسجيل الخروج' : 'Sign out')),
+      ]);
+    },
+  );
+}
+
+class _ErrorPanel extends StatelessWidget {
+  const _ErrorPanel({required this.message, required this.onRetry, required this.isArabic});
+  final String message;
+  final Future<void> Function() onRetry;
+  final bool isArabic;
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+    const Icon(Icons.cloud_off_outlined, size: 42, color: RaizaColors.cyan),
+    const SizedBox(height: 12),
+    Text(isArabic ? 'تعذر تحميل البيانات' : 'Could not load data', style: const TextStyle(fontWeight: FontWeight.w800)),
+    const SizedBox(height: 8),
+    Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+    const SizedBox(height: 16),
+    OutlinedButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
+  ])));
 }
