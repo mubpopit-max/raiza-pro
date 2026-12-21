@@ -1,5 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
@@ -344,6 +346,7 @@ class _FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<_FeedPage> {
   late Future<Map<String, dynamic>> _feed;
+  final Set<String> _viewedPostIds = {};
   @override
   void initState() { super.initState(); _feed = widget.api.getFeed(); }
   Future<void> _reload() async { setState(() => _feed = widget.api.getFeed()); await _feed; }
@@ -365,6 +368,8 @@ class _FeedPageState extends State<_FeedPage> {
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final post = Map<String, dynamic>.from(items[index] as Map);
+              final postId = post['id'].toString();
+              if (_viewedPostIds.add(postId)) { unawaited(widget.api.recordPostView(postId)); }
               final author = Map<String, dynamic>.from((post['author'] as Map?) ?? {});
               final counts = Map<String, dynamic>.from((post['_count'] as Map?) ?? {});
               final media = post['mediaAsset'] as Map?;
