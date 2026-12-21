@@ -5,7 +5,7 @@ describe('ModerationService', () => {
   const tx = {
     post: { update: jest.fn() },
     comment: { update: jest.fn() },
-    user: { update: jest.fn() },
+    user: { findUnique: jest.fn(), update: jest.fn() },
     refreshSession: { updateMany: jest.fn() },
     report: { update: jest.fn() },
     moderationLog: { create: jest.fn() },
@@ -37,6 +37,7 @@ describe('ModerationService', () => {
 
   it('suspends the reported user and revokes their sessions', async () => {
     prisma.report.findUnique.mockResolvedValue({ id: 'report-1', targetType: 'USER', targetId: 'user-2', status: 'OPEN' });
+    tx.user.findUnique.mockResolvedValue({ role: 'USER', status: 'ACTIVE' });
     await expect(service.decide('ADMIN', 'admin-1', 'report-1', { action: 'SUSPEND_USER', note: 'Confirmed abuse' }))
       .resolves.toMatchObject({ status: 'RESOLVED' });
     expect(tx.user.update).toHaveBeenCalledWith({ where: { id: 'user-2' }, data: { status: 'SUSPENDED' } });
