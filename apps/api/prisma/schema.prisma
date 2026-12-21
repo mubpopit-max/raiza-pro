@@ -138,6 +138,8 @@ model User {
   ageBand AgeBand @default(UNKNOWN)
   ageAssuranceStatus AgeAssuranceStatus @default(UNVERIFIED)
   ageAssuranceUpdatedAt DateTime?
+  authoredSafetyFlags ContentSafetyFlag[] @relation("SafetyFlagAuthor")
+  reviewedSafetyFlags ContentSafetyFlag[] @relation("SafetyFlagReviewer")
 
   @@index([status, createdAt])
 }
@@ -592,4 +594,35 @@ enum PostAgeRating {
   ALL_AGES
   TEEN_13_PLUS
   ADULT_18_PLUS
+}
+
+
+enum ContentSafetyTargetType {
+  POST
+  COMMENT
+}
+
+enum ContentSafetyFlagStatus {
+  OPEN
+  REVIEWING
+  CLEARED
+  ACTIONED
+}
+
+model ContentSafetyFlag {
+  id         String   @id @default(uuid()) @db.Uuid
+  targetType ContentSafetyTargetType
+  targetId   String   @db.Uuid
+  authorId   String   @db.Uuid
+  reviewerId String?  @db.Uuid
+  score      Int
+  signals    Json
+  status     ContentSafetyFlagStatus @default(OPEN)
+  createdAt  DateTime @default(now())
+  reviewedAt DateTime?
+  author     User     @relation("SafetyFlagAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  reviewer   User?    @relation("SafetyFlagReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  @@unique([targetType, targetId])
+  @@index([status, score, createdAt])
+  @@index([authorId, createdAt])
 }
