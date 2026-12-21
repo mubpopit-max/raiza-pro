@@ -132,6 +132,8 @@ model User {
   conversationMemberships ConversationMember[]
   sentMessages Message[]
   postViews PostView[]
+  marketplaceItems MarketplaceItem[] @relation("MarketplaceSeller")
+  marketplaceOrders MarketplaceOrder[] @relation("MarketplaceBuyer")
 
   @@index([status, createdAt])
 }
@@ -198,6 +200,7 @@ model MediaAsset {
   post        Post?
   processingJob MediaProcessingJob?
   renditions MediaRendition[]
+  marketplaceItem MarketplaceItem?
   @@index([ownerId, createdAt])
   @@index([status, createdAt])
 }
@@ -392,6 +395,7 @@ model WalletTransaction {
   createdAt      DateTime @default(now())
   actor          User     @relation("WalletActor", fields: [actorUserId], references: [id], onDelete: Cascade)
   entries        WalletEntry[]
+  marketplaceOrder MarketplaceOrder?
   @@unique([actorUserId, idempotencyKey])
   @@index([actorUserId, createdAt, id])
 }
@@ -517,4 +521,48 @@ model PostView {
   @@unique([postId, viewerId, day])
   @@index([postId, viewedAt])
   @@index([viewerId, viewedAt])
+}
+
+
+enum MarketplaceItemStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum MarketplaceOrderStatus {
+  PAID
+  CANCELLED
+  REFUNDED
+}
+
+model MarketplaceItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  sellerId    String   @db.Uuid
+  mediaAssetId String? @unique @db.Uuid
+  title       String   @db.VarChar(120)
+  description String   @default("") @db.VarChar(2000)
+  priceRzc    BigInt
+  status      MarketplaceItemStatus @default(ACTIVE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  seller      User     @relation("MarketplaceSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  mediaAsset  MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  orders      MarketplaceOrder[]
+  @@index([status, createdAt, id])
+  @@index([sellerId, createdAt])
+}
+
+model MarketplaceOrder {
+  id                 String   @id @default(uuid()) @db.Uuid
+  buyerId            String   @db.Uuid
+  itemId             String   @db.Uuid
+  walletTransactionId String @unique @db.Uuid
+  priceRzc           BigInt
+  status             MarketplaceOrderStatus @default(PAID)
+  createdAt          DateTime @default(now())
+  buyer              User     @relation("MarketplaceBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  item               MarketplaceItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  walletTransaction  WalletTransaction @relation(fields: [walletTransactionId], references: [id], onDelete: Restrict)
+  @@index([buyerId, createdAt, id])
+  @@index([itemId, createdAt])
 }
