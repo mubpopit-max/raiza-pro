@@ -7,11 +7,13 @@ import '../../core/theme/raiza_theme.dart';
 
 class RaizaShell extends StatefulWidget {
   const RaizaShell({
+    this.apiClient,
     required this.locale,
     required this.onLocaleChanged,
     super.key,
   });
 
+  final RaizaApiClient? apiClient;
   final Locale locale;
   final ValueChanged<Locale> onLocaleChanged;
 
@@ -20,7 +22,7 @@ class RaizaShell extends StatefulWidget {
 }
 
 class _RaizaShellState extends State<RaizaShell> {
-  final RaizaApiClient _api = RaizaApiClient();
+  late final RaizaApiClient _api = widget.apiClient ?? RaizaApiClient();
   int _selectedIndex = 0;
   bool _checkingSession = true;
   bool _signedIn = false;
