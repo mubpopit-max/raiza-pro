@@ -14,7 +14,7 @@ describe('ModerationService', () => {
     post: { findUnique: jest.fn() },
     comment: { findUnique: jest.fn() },
     user: { findUnique: jest.fn() },
-    report: { create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
+    report: { create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     $transaction: jest.fn(async (callback: (client: typeof tx) => Promise<void>) => callback(tx)),
   };
   const service = new ModerationService(prisma as any);
@@ -27,6 +27,14 @@ describe('ModerationService', () => {
 
   it('does not let ordinary users access the moderation queue', async () => {
     await expect(service.listQueue('USER', {})).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('atomically claims an open report for one moderator', async () => {
+    prisma.report.updateMany.mockResolvedValue({ count: 1 });
+    await expect(service.claim('MODERATOR', 'moderator-1', 'report-1')).resolves.toMatchObject({ status: 'REVIEWING' });
+    expect(prisma.report.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'report-1', status: 'OPEN', reviewerId: null },
+    }));
   });
 
   it('rejects moderation actions that do not match the report target', async () => {
