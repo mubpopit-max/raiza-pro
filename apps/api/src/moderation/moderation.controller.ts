@@ -3,6 +3,7 @@ import { AccessTokenGuard } from '../auth/access-token.guard';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ModerationDecisionDto } from './dto/moderation-decision.dto';
 import { ModerationQueueQueryDto } from './dto/moderation-queue-query.dto';
+import { AutomatedFlagDecisionDto } from './dto/automated-flag-decision.dto';
 import { ModerationService } from './moderation.service';
 
 type AuthenticatedRequest = { user: { sub: string; role: string } };
