@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -7,7 +7,7 @@ import { EmailDto } from './dto/email.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 
-@Controller('auth')
+type LoginRequest = { headers: { 'user-agent'?: string }; socket: { remoteAddress?: string } };\n\n@Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
