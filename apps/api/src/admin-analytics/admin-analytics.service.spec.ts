@@ -9,6 +9,7 @@ describe('AdminAnalyticsService', () => {
     report: { count: jest.fn() },
     mediaAsset: { count: jest.fn() },
     mediaProcessingJob: { count: jest.fn() },
+    contentSafetyFlag: { count: jest.fn().mockResolvedValue(0) },
     community: { count: jest.fn() },
     marketplaceItem: { count: jest.fn() },
     marketplaceOrder: { count: jest.fn() },
