@@ -1,6 +1,6 @@
 # RAIZA PRO implementation status
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 This file distinguishes code committed to the repository from integrations that still require infrastructure or further implementation. A passing CI run proves schema validation, compilation, and automated tests for that commit; it does not prove production deployment or end-to-end operation against external services.
 
@@ -32,6 +32,14 @@ This file distinguishes code committed to the repository from integrations that 
 - `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.
 - `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.
 - Mobile community baseline includes listing public/accessible communities, creating a community, and sending a join request or joining a public group. Private join approvals, member management and community discussions are not yet exposed in the mobile UI.
+
+## Community discussions (new)
+
+- Authenticated members with ACTIVE membership can publish text discussion posts in a community.
+- Community discussion feeds are cursor-paginated and include author identity fields.
+- Public communities can be read by signed-in users; private community discussions are concealed from non-members and pending applicants.
+- Publishing requires active membership; merely viewing a public community does not grant posting rights.
+- API CI has been triggered for the schema, migration, DTO, controller, and service changes. Do not treat this feature as verified until that run succeeds and integration tests cover PostgreSQL behavior.
 
 ## Discovery API baseline
 
