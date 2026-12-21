@@ -32,6 +32,8 @@ class RaizaApiClient {
     await _storage.write(key: _refreshKey, value: refresh);
   }
 
+  Future<bool> hasSession() async => (await _storage.read(key: _refreshKey))?.isNotEmpty ?? false;
+
   Future<void> clearTokens() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
@@ -59,6 +61,29 @@ class RaizaApiClient {
       'displayName': displayName,
     }, authenticated: false);
   }
+
+  Future<Map<String, dynamic>> getProfile() => _request('GET', '/me');
+
+  Future<Map<String, dynamic>> verifyEmail(String token) => _request('POST', '/auth/verify-email', body: {'token': token}, authenticated: false);
+
+  Future<Map<String, dynamic>> resendVerification(String email) => _request('POST', '/auth/resend-verification', body: {'email': email}, authenticated: false);
+
+  Future<Map<String, dynamic>> logout() async {
+    final refresh = await _storage.read(key: _refreshKey);
+    try {
+      if (refresh != null) await _request('POST', '/auth/logout', body: {'refreshToken': refresh}, authenticated: false);
+    } finally {
+      await clearTokens();
+    }
+    return {'success': true};
+  }
+
+  Future<Map<String, dynamic>> createPost(String content, {String visibility = 'PUBLIC'}) =>
+      _request('POST', '/posts', body: {'content': content, 'visibility': visibility});
+
+  Future<Map<String, dynamic>> toggleLike(String postId) => _request('POST', '/posts/$postId/like');
+
+  Future<Map<String, dynamic>> joinCommunity(String communityId) => _request('POST', '/communities/$communityId/join');
 
   Future<Map<String, dynamic>> getFeed({int limit = 20, String? cursor}) {
     return _request('GET', '/posts/feed', query: {
