@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { PostStatus, PostVisibility, MediaStatus } from '@prisma/client';
+import { FollowStatus, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -58,12 +58,12 @@ export class PostsService {
     });
     const isFollower = relation?.status === 'ACCEPTED';
     if (post.visibility === PostVisibility.FOLLOWERS && !isFollower) throw new NotFoundException('Post not found');
-    if (post.author.visibility !== 'PUBLIC' && !isFollower) throw new NotFoundException('Post not found');
+    if (post.author.visibility !== ProfileVisibility.PUBLIC && !isFollower) throw new NotFoundException('Post not found');
   }
 
   async feed(userId: string, query: FeedQueryDto) {
     const follows = await this.prisma.follow.findMany({
-      where: { followerId: userId, status: 'ACCEPTED' },
+      where: { followerId: userId, status: FollowStatus.ACCEPTED },
       select: { followingId: true },
     });
     const followedIds = follows.map((follow) => follow.followingId);
