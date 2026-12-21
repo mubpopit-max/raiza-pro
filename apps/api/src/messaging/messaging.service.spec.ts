@@ -17,14 +17,14 @@ describe('MessagingService', () => {
   });
 
   it('rejects a direct conversation with oneself', async () => {
-    await expect(service.createDirect('user-1', { userId: 'user-1' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createDirect('user-1', { username: 'person' })).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.conversation.create).not.toHaveBeenCalled();
   });
 
   it('reuses an existing direct conversation', async () => {
     prisma.user.findFirst.mockResolvedValue({ id: 'user-2' });
     prisma.conversation.findUnique.mockResolvedValue({ id: 'conversation-1', type: 'DIRECT', createdAt: new Date() });
-    const result = await service.createDirect('user-1', { userId: 'user-2' });
+    const result = await service.createDirect('user-1', { username: 'person' });
     expect(result).toMatchObject({ id: 'conversation-1', alreadyExists: true });
     expect(prisma.conversation.create).not.toHaveBeenCalled();
   });
