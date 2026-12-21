@@ -35,9 +35,9 @@ class _ModerationScreenState extends State<ModerationScreen> {
       await widget.api.decideAutomatedModerationFlag(id, action);
       await _reload();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
     } finally {
-      if (mounted) setState(() => _busyId = null);
+      if (mounted) { setState(() => _busyId = null); }
     }
   }
 
