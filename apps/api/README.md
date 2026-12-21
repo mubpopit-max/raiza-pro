@@ -1,24 +1,53 @@
 # RAIZA PRO API
 
-NestJS API workspace. This service is the authority for identity, permissions, content rules, and all financial records.
+NestJS API workspace. The server is authoritative for identity, permissions, content policy, and financial records.
 
 ## Local setup
 
 1. Install Node.js 22+ and PostgreSQL.
-2. Copy `.env.example` to `.env` and replace both JWT secrets with independent random values of at least 32 bytes.
-3. Install dependencies: `npm install`.
-4. Generate Prisma client: `npm run prisma:generate`.
-5. Apply the initial schema in development: `npm run prisma:migrate:dev -- --name identity_sessions`.
-6. Start the API: `npm run start:dev`.
+2. Copy `.env.example` to `.env`.
+3. Set two independent cryptographically random JWT secrets, each at least 32 characters.
+4. Configure SMTP host, sender, and credentials. Account verification and password recovery require working email delivery.
+5. Install dependencies: `npm install`.
+6. Generate Prisma client: `npm run prisma:generate`.
+7. Apply migrations: `npx prisma migrate deploy` (or `npm run prisma:migrate:dev -- --name identity_core` in local development if creating a new migration).
+8. Start the API: `npm run start:dev`.
 
-## Current implementation status
+A local PostgreSQL and Redis pair is available through `docker compose -f ../../docker-compose.dev.yml up -d`. Redis is provisioned but not yet wired into API features.
 
-- NestJS bootstrap, global DTO validation, Helmet headers, CORS allowlist, and global request throttling are wired.
-- PostgreSQL/Prisma schema contains user identities and revocable refresh sessions.
-- Registration stores Argon2id password hashes and creates accounts in PENDING_VERIFICATION state.
-- Login is blocked until email verification activates the account.
-- Refresh tokens are stored as SHA-256 digests and rotated transactionally; logout revokes a session.
-- Email delivery and verification-token workflow are not implemented yet. Do not activate accounts manually in production.
-- Redis, object storage, media processing, WebSocket features, full access-token guards, audit trails, and production deployment are subsequent tasks.
+## Implemented in this foundation
 
-No production credentials belong in this public repository.
+- NestJS bootstrap, Helmet security headers, CORS allowlist, strict DTO validation, and global request throttling.
+- PostgreSQL/Prisma models and initial SQL migration for users, refresh sessions, verification tokens, and password-reset tokens.
+- Argon2id password hashing.
+- Email verification links with hashed, expiring, one-use tokens.
+- Login restricted to active, verified accounts.
+- Short-lived access JWTs and refresh-token rotation with server-side hashed session records.
+- Logout revokes the refresh session; password reset/change revokes all refresh sessions.
+- Password reset requests return a non-enumerating response.
+- Protected profile read/update and password-change endpoints.
+- Protected requests re-check account status in PostgreSQL.
+- Startup rejects missing, short, or reused JWT secrets.
+
+## API routes
+
+- `POST /v1/auth/register`
+- `POST /v1/auth/verify-email`
+- `POST /v1/auth/resend-verification`
+- `POST /v1/auth/login`
+- `POST /v1/auth/refresh`
+- `POST /v1/auth/logout`
+- `POST /v1/auth/request-password-reset`
+- `POST /v1/auth/reset-password`
+- `GET /v1/me` (Bearer access token)
+- `PATCH /v1/me` (Bearer access token)
+- `PATCH /v1/me/password` (Bearer access token)
+
+## Not complete / deployment requirements
+
+- SMTP provider and sender-domain verification must be configured and tested in the deployment environment.
+- The mobile deep-link/web pages for verification and password reset are not implemented yet.
+- Session/device management UI, MFA/passkeys, account deletion/export, age assurance, public profile privacy enforcement, audit log, and abuse detection remain future work.
+- Redis queues/cache, object storage, media pipeline, real-time gateways, and production observability are not wired yet.
+- No production database has been provisioned or migrated by this repository change.
+- Do not expose SMTP credentials or JWT secrets in this public repository.
