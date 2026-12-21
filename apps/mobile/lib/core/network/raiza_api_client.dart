@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 /// Configure with --dart-define=RAIZA_API_BASE_URL=https://host/v1
 class RaizaApiClient {
@@ -80,6 +81,41 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> createPost(String content, {String visibility = 'PUBLIC'}) =>
       _request('POST', '/posts', body: {'content': content, 'visibility': visibility});
+
+  Future<Map<String, dynamic>> uploadAndCreatePost({
+    required XFile file,
+    required String kind,
+    required String mimeType,
+    String content = '',
+    String visibility = 'PUBLIC',
+  }) async {
+    final size = await file.length();
+    final upload = await _request('POST', '/media/uploads', body: {
+      'kind': kind,
+      'mimeType': mimeType,
+      'sizeBytes': size,
+    });
+    final asset = Map<String, dynamic>.from(upload['asset'] as Map);
+    final uploadUrl = upload['uploadUrl'] as String;
+    final requiredHeaders = Map<String, dynamic>.from(upload['requiredHeaders'] as Map? ?? {});
+    final request = http.StreamedRequest('PUT', Uri.parse(uploadUrl))
+      ..contentLength = size;
+    requiredHeaders.forEach((key, value) {
+      request.headers[key] = value.toString();
+    });
+    await request.sink.addStream(file.openRead());
+    await request.sink.close();
+    final uploaded = await _client.send(request).timeout(const Duration(minutes: 5));
+    if (uploaded.statusCode < 200 || uploaded.statusCode >= 300) {
+      throw RaizaApiException('Media upload failed (${uploaded.statusCode})', statusCode: uploaded.statusCode);
+    }
+    await _request('POST', '/media/${asset['id']}/complete');
+    return _request('POST', '/posts', body: {
+      'content': content,
+      'mediaAssetId': asset['id'],
+      'visibility': visibility,
+    });
+  }
 
   Future<Map<String, dynamic>> toggleLike(String postId) => _request('POST', '/posts/$postId/like');
 
