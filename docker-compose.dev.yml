@@ -36,6 +36,7 @@ services:
       context: ./apps/api
       dockerfile: Dockerfile
     command: ["sh", "-c", "npx prisma migrate deploy && npm run media:worker"]
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://raiza:raiza_dev_only@postgres:5432/raiza?schema=public
       S3_BUCKET: raiza-media
