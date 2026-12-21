@@ -911,7 +911,7 @@ class _ProfilePageState extends State<_ProfilePage> {
           subtitle: Text(ar ? 'تأمين الحساب وإبطال الجلسات الأخرى' : 'Secure your account and revoke other sessions'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => PasswordChangeScreen(api: widget.api, isArabic: ar),
+            builder: (_) => PasswordChangeScreen(api: widget.api, isArabic: ar, onSessionRevoked: () { unawaited(widget.onLogout()); }),
           )),
         ),
         ListTile(
