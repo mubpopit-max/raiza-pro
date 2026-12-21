@@ -154,9 +154,10 @@ class _SessionsScreenState extends State<SessionsScreen> {
 }
 
 class PasswordChangeScreen extends StatefulWidget {
-  const PasswordChangeScreen({required this.api, required this.isArabic, super.key});
+  const PasswordChangeScreen({required this.api, required this.isArabic, required this.onSessionRevoked, super.key});
   final RaizaApiClient api;
   final bool isArabic;
+  final VoidCallback onSessionRevoked;
 
   @override
   State<PasswordChangeScreen> createState() => _PasswordChangeScreenState();
@@ -185,7 +186,11 @@ class _PasswordChangeScreenState extends State<PasswordChangeScreen> {
     setState(() { _busy = true; _error = null; });
     try {
       await widget.api.changePassword(currentPassword: _current.text, newPassword: _next.text);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.isArabic ? 'تم تغيير كلمة المرور وإبطال الجلسات الأخرى.' : 'Password changed; other sessions were revoked.')));
+      await widget.api.clearTokens();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.isArabic ? 'تم تغيير كلمة المرور. سجّل الدخول مجدداً.' : 'Password changed. Please sign in again.')));
+        widget.onSessionRevoked();
+      }
     } catch (error) {
       if (mounted) { setState(() => _error = error.toString()); }
     } finally {
