@@ -183,6 +183,8 @@ class RaizaApiClient {
     return result;
   }
 
+  Future<Map<String, dynamic>> recordPostView(String postId) => _request('POST', '/posts/$postId/view');
+
   Future<Map<String, dynamic>> toggleLike(String postId) => _request('POST', '/posts/$postId/like');
 
   Future<Map<String, dynamic>> joinCommunity(String communityId) => _request('POST', '/communities/$communityId/join');
