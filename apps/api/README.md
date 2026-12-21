@@ -25,7 +25,7 @@ A local PostgreSQL and Redis pair is available through `docker compose -f ../../
 - Short-lived access JWTs and refresh-token rotation with server-side hashed session records.
 - Logout revokes the refresh session; password reset/change revokes all refresh sessions.
 - Password reset requests return a non-enumerating response.
-- Protected profile read/update and password-change endpoints.
+- Protected profile read/update and password-change endpoints, plus active-session listing and per-session revocation with basic device metadata.
 - Protected requests re-check account status in PostgreSQL.
 - Startup rejects missing, short, or reused JWT secrets.
 
@@ -39,7 +39,7 @@ A local PostgreSQL and Redis pair is available through `docker compose -f ../../
 - `POST /v1/auth/logout`
 - `POST /v1/auth/request-password-reset`
 - `POST /v1/auth/reset-password`
-- `GET /v1/me` (Bearer access token)
+- `GET /v1/me` (Bearer access token)\n- `GET /v1/me/sessions` (Bearer access token)\n- `DELETE /v1/me/sessions/:sessionId` (Bearer access token)
 - `PATCH /v1/me` (Bearer access token)
 - `PATCH /v1/me/password` (Bearer access token)
 
