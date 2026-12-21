@@ -741,6 +741,9 @@ class _CommunitiesPageState extends State<_CommunitiesPage> {
               title: Text((item['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${item['description'] ?? ''}\n$count ${ar ? 'عضو' : 'members'}'),
               isThreeLine: true,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => _CommunityDiscussionPage(api: widget.api, community: item, isArabic: ar),
+              )),
               trailing: IconButton(icon: const Icon(Icons.group_add_outlined, color: RaizaColors.cyan), onPressed: () async {
                 try { final result = await widget.api.joinCommunity(item['id'].toString()); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['status'] == 'PENDING' ? (ar ? 'أُرسل طلب الانضمام.' : 'Join request sent.') : (ar ? 'تم الانضمام.' : 'Joined.')))); await _reload(); }
                 catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
@@ -749,6 +752,133 @@ class _CommunitiesPageState extends State<_CommunitiesPage> {
           }),
         ]));
       },
+    );
+  }
+}
+
+class _CommunityDiscussionPage extends StatefulWidget {
+  const _CommunityDiscussionPage({required this.api, required this.community, required this.isArabic});
+  final RaizaApiClient api;
+  final Map<String, dynamic> community;
+  final bool isArabic;
+
+  @override
+  State<_CommunityDiscussionPage> createState() => _CommunityDiscussionPageState();
+}
+
+class _CommunityDiscussionPageState extends State<_CommunityDiscussionPage> {
+  final _composer = TextEditingController();
+  late Future<Map<String, dynamic>> _posts;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _posts = widget.api.getCommunityPosts(widget.community['id'].toString());
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _posts = widget.api.getCommunityPosts(widget.community['id'].toString()));
+    await _posts;
+  }
+
+  Future<void> _publish() async {
+    final content = _composer.text.trim();
+    if (content.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await widget.api.createCommunityPost(widget.community['id'].toString(), content);
+      _composer.clear();
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        appBar: AppBar(title: Text((widget.community['name'] ?? '').toString())),
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Expanded(child: TextField(
+                controller: _composer,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 4000,
+                decoration: InputDecoration(
+                  hintText: ar ? 'شارك فكرة مع أعضاء المجتمع...' : 'Share an idea with the community...',
+                  border: const OutlineInputBorder(),
+                ),
+              )),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: _sending ? null : _publish,
+                icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _posts,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
+                final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+                if (items.isEmpty) return RefreshIndicator(
+                  onRefresh: _reload,
+                  child: ListView(children: [
+                    const SizedBox(height: 90),
+                    const Icon(Icons.forum_outlined, size: 48, color: RaizaColors.cyan),
+                    const SizedBox(height: 12),
+                    Center(child: Text(ar ? 'لا توجد نقاشات بعد. ابدأ الحوار.' : 'No discussions yet. Start the conversation.')),
+                  ]),
+                );
+                return RefreshIndicator(
+                  onRefresh: _reload,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final post = Map<String, dynamic>.from(items[index] as Map);
+                      final author = Map<String, dynamic>.from(post['author'] as Map? ?? {});
+                      return Card(
+                        color: RaizaColors.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text((author['displayName'] ?? author['username'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                            if ((author['username'] ?? '').toString().isNotEmpty)
+                              Text('@${author['username']}', style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(height: 10),
+                            Text((post['content'] ?? '').toString()),
+                            const SizedBox(height: 8),
+                            Text((post['createdAt'] ?? '').toString(), style: Theme.of(context).textTheme.bodySmall),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }
