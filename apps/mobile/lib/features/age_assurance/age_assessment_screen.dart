@@ -38,7 +38,7 @@ class _AgeAssessmentScreenState extends State<AgeAssessmentScreen> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() { _error = error.toString(); _loading = false; });
+      if (mounted) { setState(() { _error = error.toString(); _loading = false; }); }
     }
   }
 
@@ -46,13 +46,13 @@ class _AgeAssessmentScreenState extends State<AgeAssessmentScreen> {
     setState(() { _saving = true; _error = null; });
     try {
       final result = await widget.api.updateAgeAssessment(_ageBand);
-      if (mounted) setState(() {
-        _status = result['ageAssuranceStatus']?.toString();
-      });
+      if (mounted) {
+        setState(() { _status = result['ageAssuranceStatus']?.toString(); });
+      }
     } catch (error) {
       if (mounted) { setState(() => _error = error.toString()); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) { setState(() => _saving = false); }
     }
   }
 
