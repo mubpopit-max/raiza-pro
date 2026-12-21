@@ -138,6 +138,9 @@ class RaizaApiClient {
   Future<Map<String, dynamic>> listConversations({int limit = 30, String? cursor}) =>
       _request('GET', '/messaging/conversations', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
 
+  Future<Map<String, dynamic>> createGroupConversation({required String title, required List<String> memberUsernames}) =>
+      _request('POST', '/messaging/groups', body: {'title': title, 'memberUsernames': memberUsernames});
+
   Future<Map<String, dynamic>> createDirectConversation(String username) =>
       _request('POST', '/messaging/direct', body: {'username': username});
 
