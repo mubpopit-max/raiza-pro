@@ -131,6 +131,7 @@ model User {
   walletTransactions WalletTransaction[] @relation("WalletActor")
   conversationMemberships ConversationMember[]
   sentMessages Message[]
+  postViews PostView[]
 
   @@index([status, createdAt])
 }
@@ -215,6 +216,7 @@ model Post {
   mediaAsset   MediaAsset?    @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
   comments     Comment[]
   reactions    PostReaction[]
+  views        PostView[]
   @@index([status, visibility, createdAt, id])
   @@index([authorId, createdAt, id])
 }
@@ -501,4 +503,18 @@ model MediaRendition {
   createdAt   DateTime @default(now())
   mediaAsset  MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
   @@index([mediaAssetId, kind])
+}
+
+
+model PostView {
+  id       String   @id @default(uuid()) @db.Uuid
+  postId   String   @db.Uuid
+  viewerId String   @db.Uuid
+  day      DateTime @db.Date
+  viewedAt DateTime @default(now())
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  viewer   User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+  @@unique([postId, viewerId, day])
+  @@index([postId, viewedAt])
+  @@index([viewerId, viewedAt])
 }
