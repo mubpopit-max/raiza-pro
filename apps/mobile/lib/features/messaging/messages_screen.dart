@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+
+import '../../core/network/raiza_api_client.dart';
+import '../../core/theme/raiza_theme.dart';
+
+class MessagesScreen extends StatefulWidget {
+  const MessagesScreen({required this.api, required this.isArabic, super.key});
+  final RaizaApiClient api;
+  final bool isArabic;
+
+  @override
+  State<MessagesScreen> createState() => _MessagesScreenState();
+}
+
+class _MessagesScreenState extends State<MessagesScreen> {
+  late Future<Map<String, dynamic>> _conversations;
+  String? _myUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _conversations = widget.api.listConversations();
+    widget.api.getProfile().then((profile) {
+      if (mounted) setState(() => _myUserId = profile['id']?.toString());
+    });
+  }
+
+  Future<void> _reload() async {
+    setState(() => _conversations = widget.api.listConversations());
+    await _conversations;
+  }
+
+  Future<void> _newConversation() async {
+    final username = TextEditingController();
+    final ar = widget.isArabic;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(ar ? 'محادثة جديدة' : 'New conversation'),
+        content: TextField(controller: username, decoration: InputDecoration(labelText: ar ? 'اسم المستخدم' : 'Username')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(ar ? 'بدء' : 'Start')),
+        ],
+      ),
+    );
+    if (accepted == true && username.text.trim().isNotEmpty) {
+      try {
+        final result = await widget.api.createDirectConversation(username.text.trim());
+        await _reload();
+        if (mounted) {
+          await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ChatScreen(api: widget.api, conversationId: result['id'].toString(), isArabic: ar),
+          ));
+        }
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+    username.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(ar ? 'الرسائل' : 'Messages'),
+        actions: [IconButton(onPressed: _newConversation, icon: const Icon(Icons.edit_square))],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _conversations,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
+          final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+          if (items.isEmpty) return Center(child: Text(ar ? 'لا توجد محادثات. ابدأ محادثة جديدة.' : 'No conversations yet. Start a new one.'));
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final conversation = Map<String, dynamic>.from(items[index] as Map);
+                final members = conversation['members'] as List<dynamic>? ?? [];
+                final other = members.cast<Map>().where((member) => member['user']?['id']?.toString() != _myUserId).toList();
+                final user = other.isEmpty ? <String, dynamic>{} : Map<String, dynamic>.from(other.first['user'] as Map);
+                final messages = conversation['messages'] as List<dynamic>? ?? [];
+                final latest = messages.isEmpty ? null : Map<String, dynamic>.from(messages.first as Map);
+                return ListTile(
+                  leading: const CircleAvatar(backgroundColor: RaizaColors.surface, child: Icon(Icons.person_outline, color: RaizaColors.cyan)),
+                  title: Text((user['displayName'] ?? user['username'] ?? conversation['title'] ?? (ar ? 'محادثة' : 'Conversation')).toString()),
+                  subtitle: Text((latest?['content'] ?? (ar ? 'ابدأ الحديث' : 'Start chatting')).toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ChatScreen(api: widget.api, conversationId: conversation['id'].toString(), isArabic: ar),
+                  )),
+                );
+              },
+            ),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(onPressed: _newConversation, child: const Icon(Icons.add_comment_outlined)),
+    );
+  }
+}
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({required this.api, required this.conversationId, required this.isArabic, super.key});
+  final RaizaApiClient api;
+  final String conversationId;
+  final bool isArabic;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _composer = TextEditingController();
+  late Future<Map<String, dynamic>> _messages;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _messages = widget.api.getMessages(widget.conversationId);
+    widget.api.markConversationRead(widget.conversationId);
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _messages = widget.api.getMessages(widget.conversationId));
+    await _messages;
+    await widget.api.markConversationRead(widget.conversationId);
+  }
+
+  Future<void> _send() async {
+    final content = _composer.text.trim();
+    if (content.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await widget.api.sendMessage(widget.conversationId, content);
+      _composer.clear();
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'محادثة' : 'Conversation')),
+      body: Column(children: [
+        Expanded(
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: _messages,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
+              final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+              if (items.isEmpty) return Center(child: Text(ar ? 'ابدأ المحادثة برسالة.' : 'Start the conversation.'));
+              return RefreshIndicator(
+                onRefresh: _reload,
+                child: ListView.builder(
+                  reverse: true,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final message = Map<String, dynamic>.from(items[index] as Map);
+                    final sender = Map<String, dynamic>.from(message['sender'] as Map? ?? {});
+                    return Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 5),
+                        padding: const EdgeInsets.all(12),
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        decoration: BoxDecoration(color: RaizaColors.surface, borderRadius: BorderRadius.circular(14)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text((sender['displayName'] ?? sender['username'] ?? '').toString(), style: const TextStyle(color: RaizaColors.cyan, fontSize: 12)),
+                          const SizedBox(height: 4),
+                          Text((message['content'] ?? '').toString()),
+                        ]),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(children: [
+              Expanded(child: TextField(controller: _composer, maxLength: 4000, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: ar ? 'اكتب رسالة...' : 'Write a message...', counterText: ''))),
+              IconButton(onPressed: _sending ? null : _send, icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send, color: RaizaColors.cyan)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
