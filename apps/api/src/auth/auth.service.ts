@@ -52,7 +52,7 @@ export class AuthService {
     }
   }
 
-  private async issueSession(user: { id: string; username: string; role: string }) {
+  private async issueSession(user: { id: string; username: string; role: string }, metadata: { deviceName?: string; userAgent?: string; ipAddress?: string } = {}) {
     const sessionId = randomUUID();
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, username: user.username, role: user.role, typ: 'access' },
@@ -64,7 +64,7 @@ export class AuthService {
     );
     const decoded = this.jwt.decode(refreshToken) as { exp: number };
     await this.prisma.refreshSession.create({
-      data: { id: sessionId, userId: user.id, tokenHash: this.digest(refreshToken), expiresAt: new Date(decoded.exp * 1000) },
+      data: { id: sessionId, userId: user.id, tokenHash: this.digest(refreshToken), expiresAt: new Date(decoded.exp * 1000), ...metadata },
     });
     return { accessToken, refreshToken, tokenType: 'Bearer' };
   }
@@ -122,7 +122,7 @@ export class AuthService {
     return { success: true, message: 'If the account needs verification, a new link will be sent.' };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, metadata: { deviceName?: string; userAgent?: string; ipAddress?: string } = {}) {
     const identifier = dto.identifier.toLowerCase();
     const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { username: identifier }] } });
     if (!user || !(await argon2.verify(user.passwordHash, dto.password))) {
@@ -131,7 +131,7 @@ export class AuthService {
     if (user.status !== UserStatus.ACTIVE) {
       throw new ForbiddenException('Account is not active or email is not verified');
     }
-    const tokens = await this.issueSession(user);
+    const tokens = await this.issueSession(user, metadata);
     return {
       user: { id: user.id, username: user.username, email: user.email, displayName: user.displayName, role: user.role },
       ...tokens,
@@ -166,7 +166,7 @@ export class AuthService {
       });
       if (changed.count !== 1) throw new UnauthorizedException('Refresh token has already been used');
       await tx.refreshSession.create({
-        data: { id: nextSessionId, userId: session.userId, tokenHash: this.digest(nextRefresh), expiresAt: new Date(decoded.exp * 1000) },
+        data: { id: nextSessionId, userId: session.userId, tokenHash: this.digest(nextRefresh), expiresAt: new Date(decoded.exp * 1000), deviceName: session.deviceName, userAgent: session.userAgent, ipAddress: session.ipAddress },
       });
     });
     return { accessToken, refreshToken: nextRefresh, tokenType: 'Bearer' };
@@ -237,7 +237,7 @@ export class AuthService {
     return { success: true };
   }
 
-  async getProfile(userId: string) {
+  async getSessions(userId: string) {\n    return this.prisma.refreshSession.findMany({\n      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },\n      orderBy: { createdAt: 'desc' },\n      select: { id: true, deviceName: true, userAgent: true, ipAddress: true, createdAt: true, expiresAt: true },\n    });\n  }\n\n  async revokeSession(userId: string, sessionId: string) {\n    const result = await this.prisma.refreshSession.updateMany({\n      where: { id: sessionId, userId, revokedAt: null },\n      data: { revokedAt: new Date() },\n    });\n    return { success: result.count === 1 };\n  }\n\n  async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, username: true, displayName: true, bio: true, avatarUrl: true, visibility: true, createdAt: true },
