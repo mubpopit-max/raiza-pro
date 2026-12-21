@@ -146,12 +146,12 @@ export class MarketplaceService {
       take: Math.min(Math.max(limit, 1), 50),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
-        id: true, status: true, priceRzc: true, createdAt: true,
+        id: true, buyerId: true, status: true, priceRzc: true, createdAt: true,
         item: { select: { id: true, title: true, seller: { select: { username: true } } } },
         buyer: { select: { username: true } },
       },
     });
-    return rows.map((order) => ({ ...order, priceRzc: order.priceRzc.toString() }));
+    return rows.map((order) => ({ ...order, isBuyer: order.buyerId === userId, priceRzc: order.priceRzc.toString() }));
   }
 
   async download(userId: string, orderId: string) {
