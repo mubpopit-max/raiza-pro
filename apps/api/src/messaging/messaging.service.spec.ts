@@ -6,7 +6,7 @@ describe('MessagingService', () => {
     user: { findFirst: jest.fn(), findMany: jest.fn() },
     conversation: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     conversationMember: { findUnique: jest.fn(), update: jest.fn() },
-    message: { findMany: jest.fn(), create: jest.fn() },
+    message: { findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
   let service: MessagingService;
@@ -50,6 +50,37 @@ describe('MessagingService', () => {
     await expect(service.listMessages('stranger', 'conversation-1', { limit: 20 }))
       .rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.message.findMany).not.toHaveBeenCalled();
+  });
+
+  it('allows authors to edit their own messages only', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.updateMany.mockResolvedValue({ count: 1 });
+    prisma.message.findFirst.mockResolvedValue({ id: 'message-1', content: 'Updated', editedAt: new Date() });
+
+    await expect(service.editMessage('user-1', 'conversation-1', 'message-1', { content: ' Updated ' }))
+      .resolves.toMatchObject({ id: 'message-1', content: 'Updated' });
+    expect(prisma.message.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'message-1', conversationId: 'conversation-1', senderId: 'user-1', deletedAt: null },
+      data: expect.objectContaining({ content: 'Updated' }),
+    }));
+  });
+
+  it('does not allow editing another member message', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.editMessage('user-2', 'conversation-1', 'message-1', { content: 'Hack' }))
+      .rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('soft-deletes only the sender own message', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.updateMany.mockResolvedValue({ count: 1 });
+    await expect(service.deleteMessage('user-1', 'conversation-1', 'message-1'))
+      .resolves.toEqual({ success: true });
+    expect(prisma.message.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'message-1', conversationId: 'conversation-1', senderId: 'user-1', deletedAt: null },
+      data: expect.objectContaining({ content: '', deletedAt: expect.any(Date) }),
+    }));
   });
 
   it('sends messages only after checking conversation membership', async () => {
