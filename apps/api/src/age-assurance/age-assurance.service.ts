@@ -22,6 +22,10 @@ export class AgeAssuranceService {
 
   async updateSelfDeclaration(userId: string, dto: UpdateAgeAssessmentDto) {
     if (!dto.confirmSelfDeclaration) throw new BadRequestException('Age declaration confirmation is required');
+    const existing = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageAssuranceStatus: true } });
+    if (!existing) throw new NotFoundException('Account not found');
+    if (existing.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED) return this.getAssessment(userId);
+    if (existing.ageAssuranceStatus === AgeAssuranceStatus.REJECTED) throw new BadRequestException('Age verification was rejected; independent re-verification is required');
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
