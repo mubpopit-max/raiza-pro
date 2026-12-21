@@ -1,0 +1,166 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+/// Configure with --dart-define=RAIZA_API_BASE_URL=https://host/v1
+class RaizaApiClient {
+  RaizaApiClient({
+    String? baseUrl,
+    http.Client? client,
+    FlutterSecureStorage? secureStorage,
+  })  : _baseUrl = (baseUrl ?? const String.fromEnvironment('RAIZA_API_BASE_URL')).replaceAll(RegExp(r'/+$'), ''),
+        _client = client ?? http.Client(),
+        _storage = secureStorage ?? const FlutterSecureStorage();
+
+  final String _baseUrl;
+  final http.Client _client;
+  final FlutterSecureStorage _storage;
+  static const _accessKey = 'raiza_access_token';
+  static const _refreshKey = 'raiza_refresh_token';
+
+  bool get isConfigured => _baseUrl.isNotEmpty;
+
+  Future<void> saveTokens(Map<String, dynamic> response) async {
+    final access = response['accessToken'];
+    final refresh = response['refreshToken'];
+    if (access is! String || refresh is! String) {
+      throw const RaizaApiException('Invalid authentication response');
+    }
+    await _storage.write(key: _accessKey, value: access);
+    await _storage.write(key: _refreshKey, value: refresh);
+  }
+
+  Future<void> clearTokens() async {
+    await _storage.delete(key: _accessKey);
+    await _storage.delete(key: _refreshKey);
+  }
+
+  Future<Map<String, dynamic>> login({required String identifier, required String password}) async {
+    final result = await _request('POST', '/auth/login', body: {
+      'identifier': identifier,
+      'password': password,
+    }, authenticated: false);
+    await saveTokens(result);
+    return result;
+  }
+
+  Future<Map<String, dynamic>> register({
+    required String username,
+    required String email,
+    required String password,
+    required String displayName,
+  }) {
+    return _request('POST', '/auth/register', body: {
+      'username': username,
+      'email': email,
+      'password': password,
+      'displayName': displayName,
+    }, authenticated: false);
+  }
+
+  Future<Map<String, dynamic>> getFeed({int limit = 20, String? cursor}) {
+    return _request('GET', '/posts/feed', query: {
+      'limit': '$limit',
+      if (cursor != null) 'cursor': cursor,
+    });
+  }
+
+  Future<Map<String, dynamic>> search(String term, {int limit = 10}) {
+    return _request('GET', '/discover/search', query: {'q': term, 'limit': '$limit'});
+  }
+
+  Future<Map<String, dynamic>> listCommunities({int limit = 20, String? cursor}) {
+    return _request('GET', '/communities', query: {
+      'limit': '$limit',
+      if (cursor != null) 'cursor': cursor,
+    });
+  }
+
+  Future<Map<String, dynamic>> createCommunity({
+    required String name,
+    required String slug,
+    String description = '',
+    String visibility = 'PUBLIC',
+  }) {
+    return _request('POST', '/communities', body: {
+      'name': name,
+      'slug': slug,
+      'description': description,
+      'visibility': visibility,
+    });
+  }
+
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+    bool retryAfterRefresh = true,
+  }) async {
+    if (!isConfigured) throw const RaizaApiException('RAIZA_API_BASE_URL is not configured');
+    final uri = Uri.parse(_baseUrl + path).replace(queryParameters: query);
+    final access = authenticated ? await _storage.read(key: _accessKey) : null;
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (body != null) 'Content-Type': 'application/json',
+      if (access != null) 'Authorization': 'Bearer ' + access,
+    };
+    late http.Response response;
+    try {
+      final request = http.Request(method, uri)..headers.addAll(headers);
+      if (body != null) request.body = jsonEncode(body);
+      final streamed = await _client.send(request).timeout(const Duration(seconds: 20));
+      response = await http.Response.fromStream(streamed).timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const RaizaApiException('Connection timed out');
+    } on http.ClientException {
+      throw const RaizaApiException('Could not connect to RAIZA PRO');
+    }
+
+    if (response.statusCode == 401 && authenticated && retryAfterRefresh) {
+      if (await _refreshTokens()) {
+        return _request(method, path, query: query, body: body, authenticated: true, retryAfterRefresh: false);
+      }
+      await clearTokens();
+    }
+    final decoded = response.body.isEmpty ? <String, dynamic>{} : _decode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = decoded['message'];
+      throw RaizaApiException(message is String ? message : 'Request failed (' + response.statusCode.toString() + ')',
+          statusCode: response.statusCode);
+    }
+    return decoded;
+  }
+
+  Future<bool> _refreshTokens() async {
+    final refresh = await _storage.read(key: _refreshKey);
+    if (refresh == null || refresh.isEmpty) return false;
+    try {
+      final response = await _request('POST', '/auth/refresh',
+          body: {'refreshToken': refresh}, authenticated: false, retryAfterRefresh: false);
+      await saveTokens(response);
+      return true;
+    } on RaizaApiException {
+      return false;
+    }
+  }
+
+  Map<String, dynamic> _decode(String body) {
+    final value = jsonDecode(body);
+    if (value is Map<String, dynamic>) return value;
+    throw const RaizaApiException('Unexpected server response');
+  }
+
+  void close() => _client.close();
+}
+
+class RaizaApiException implements Exception {
+  const RaizaApiException(this.message, {this.statusCode});
+  final String message;
+  final int? statusCode;
+  @override
+  String toString() => message;
+}
