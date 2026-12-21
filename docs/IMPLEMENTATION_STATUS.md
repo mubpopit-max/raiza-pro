@@ -14,10 +14,11 @@ This file distinguishes code committed to the repository from integrations that 
 - Profile read/update, password change, session listing and revocation APIs.
 - Post data model and authenticated API for text/media posts, feed pagination, comments/replies, likes, and owner-authorized deletion.
 - Follow graph with public-account follows, private-account follow requests and acceptance/rejection, follower/following lists, and privacy-aware profile access.
+- Community backend foundation: public/private communities, unique slugs, owner membership, public join and private join requests, member listing, leave, request approval, member role assignment, and member removal. Owner-only control over administrator promotion/removal is enforced. Community API is authenticated and cursor-paginated.
 - Feed, post, and signed-media read endpoints enforce accepted-follower access for follower-only posts and restricted-profile content.
 - S3-compatible object storage adapter using MinIO locally; short-lived presigned uploads, object size/content-type/signature verification, and access-controlled signed read URLs.
 
-## Current media constraints
+## Community API baseline\n\n- `POST /v1/communities` creates a public or private community and its owner membership.\n- `GET /v1/communities` returns visible communities with cursor pagination.\n- `GET /v1/communities/:communityId` returns details subject to private-community membership checks.\n- `POST /v1/communities/:communityId/join` joins public communities or creates a pending request for private communities.\n- `DELETE /v1/communities/:communityId/leave` leaves, except owners must transfer ownership first.\n- `GET /v1/communities/:communityId/members` lists active members.\n- `POST /v1/communities/:communityId/members/:memberId/approve` approves a private join request.\n- `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.\n- `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.\n- This is a backend baseline; no mobile community screens or end-to-end verification have been completed yet.\n\n## Current media constraints
 
 - Images: JPEG, PNG, WebP; maximum 25 MiB.
 - Videos: MP4, WebM; maximum 250 MiB.
@@ -29,7 +30,7 @@ This file distinguishes code committed to the repository from integrations that 
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation.
 - Mobile UI flows for account verification, password recovery, profile, session management, feed, capture, upload, playback, comments, and reactions.
-- Communities and groups; community roles, moderation settings, and membership workflows.
+- Community discussion posts/feed, event scheduling, invitations, member bans, owner transfer, granular community moderation settings, and comprehensive community tests.
 - Search, discovery, ranking and recommendation engine.
 - Creator studio and editing pipeline; live streaming; real-time messaging, voice/video calls.
 - Wallet, RZC ledger, RAIZA CASH creator settlements, marketplace, memberships and subscriptions.
