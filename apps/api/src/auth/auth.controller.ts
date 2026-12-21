@@ -7,7 +7,9 @@ import { EmailDto } from './dto/email.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 
-type LoginRequest = { headers: { 'user-agent'?: string }; socket: { remoteAddress?: string } };\n\n@Controller('auth')
+type LoginRequest = { headers: { 'user-agent'?: string }; socket: { remoteAddress?: string } };
+
+@Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
@@ -30,8 +32,8 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  login(@Body() dto: LoginDto, @Req() request: LoginRequest) {
+    return this.auth.login(dto, { userAgent: request.headers['user-agent']?.slice(0, 500), ipAddress: request.socket.remoteAddress?.slice(0, 64) });
   }
 
   @Post('refresh')
