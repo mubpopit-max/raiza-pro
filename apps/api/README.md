@@ -32,6 +32,7 @@ A local PostgreSQL, Redis, and MinIO object store are available through `docker 
 - S3-compatible media upload initiation using short-lived presigned PUT URLs; private MinIO bucket creation; upload completion checks object size, declared MIME type, and file signature before marking media ready; short-lived read URLs enforce owner/public-post access.
 - Follow graph with accepted follows for public accounts, pending follow requests for private accounts, request acceptance/rejection, connection lists, and private-profile visibility checks.
 - Feed and post access enforce follower-only visibility for restricted accounts and FOLLOWERS posts.
+- User reports for posts, comments, and accounts; moderator/admin review queue; transactional hide/remove/restore post actions, hide/remove comment actions, account suspension with immediate session revocation, and moderation audit records.
 - Startup rejects missing, short, or reused JWT secrets.
 
 ## API routes
