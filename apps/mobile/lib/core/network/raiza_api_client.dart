@@ -128,6 +128,8 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getCreatorOverview() => _request('GET', '/creator/studio/overview');
+
   Future<Map<String, dynamic>> search(String term, {int limit = 10}) {
     return _request('GET', '/discover/search', query: {'q': term, 'limit': '$limit'});
   }
