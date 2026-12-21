@@ -25,7 +25,7 @@ export class PostsService {
     const ageRating = dto.ageRating ?? PostAgeRating.ALL_AGES;
     if (ageRating !== PostAgeRating.ALL_AGES) {
       const age = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
-      if (!age || age.ageBand === AgeBand.UNKNOWN) throw new ForbiddenException('Complete age assessment before publishing age-restricted content');
+      if (!age || age.ageBand === AgeBand.UNKNOWN || age.ageAssuranceStatus === AgeAssuranceStatus.REJECTED) throw new ForbiddenException('Complete age assessment before publishing age-restricted content');
       if (ageRating === PostAgeRating.ADULT_18_PLUS && (age.ageBand !== AgeBand.AGE_18_PLUS || age.ageAssuranceStatus !== AgeAssuranceStatus.VERIFIED)) {
         throw new ForbiddenException('Adult-rated content requires independently verified adult status');
       }
@@ -61,7 +61,7 @@ export class PostsService {
     if (!post) throw new NotFoundException('Post not found');
     if (post.ageRating !== PostAgeRating.ALL_AGES) {
       const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
-      const teenEligible = viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS;
+      const teenEligible = (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) && viewer?.ageAssuranceStatus !== AgeAssuranceStatus.REJECTED;
       const adultEligible = viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED;
       if (post.ageRating === PostAgeRating.TEEN_13_PLUS && !teenEligible) throw new NotFoundException('Post not found');
       if (post.ageRating === PostAgeRating.ADULT_18_PLUS && !adultEligible) throw new NotFoundException('Post not found');
