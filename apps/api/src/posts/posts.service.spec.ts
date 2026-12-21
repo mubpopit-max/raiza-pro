@@ -7,6 +7,7 @@ describe('PostsService', () => {
     post: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     comment: { findFirst: jest.fn(), create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), delete: jest.fn() },
     postReaction: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+    postView: { create: jest.fn() },
     follow: { findMany: jest.fn(), findUnique: jest.fn() },
   };
   const service = new PostsService(prisma as any);
@@ -59,4 +60,25 @@ describe('PostsService', () => {
       data: expect.objectContaining({ authorId: 'user-1', content: 'Hello', visibility: 'PUBLIC' }),
     }));
   });
+  it('records a unique daily view for another creator post', async () => {
+    jest.spyOn(service, 'getPost').mockResolvedValue({ author: { id: 'creator-id' } } as never);
+    prisma.postView.create.mockResolvedValue({});
+    await expect(service.recordView('viewer-id', 'post-id')).resolves.toEqual({ recorded: true });
+    expect(prisma.postView.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ postId: 'post-id', viewerId: 'viewer-id', day: expect.any(Date) }),
+    }));
+  });
+
+  it('does not count the creator viewing their own post', async () => {
+    jest.spyOn(service, 'getPost').mockResolvedValue({ author: { id: 'viewer-id' } } as never);
+    await expect(service.recordView('viewer-id', 'post-id')).resolves.toMatchObject({ recorded: false, reason: 'OWN_POST' });
+    expect(prisma.postView.create).not.toHaveBeenCalled();
+  });
+
+  it('deduplicates repeat views on the same UTC day', async () => {
+    jest.spyOn(service, 'getPost').mockResolvedValue({ author: { id: 'creator-id' } } as never);
+    prisma.postView.create.mockRejectedValue({ code: 'P2002' });
+    await expect(service.recordView('viewer-id', 'post-id')).resolves.toMatchObject({ recorded: false, reason: 'ALREADY_COUNTED_TODAY' });
+  });
+
 });
