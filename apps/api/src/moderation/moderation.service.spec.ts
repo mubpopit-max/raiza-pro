@@ -26,7 +26,7 @@ describe('ModerationService', () => {
   });
 
   it('does not let ordinary users access the moderation queue', async () => {
-    await expect(service.listQueue('USER', {})).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.listQueue('USER', { limit: 20 })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('atomically claims an open report for one moderator', async () => {
