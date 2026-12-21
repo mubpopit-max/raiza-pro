@@ -87,7 +87,7 @@ class _CreatorStudioScreenState extends State<CreatorStudioScreen> {
                     color: RaizaColors.surface,
                     child: ListTile(
                       title: Text((post['content'] ?? '').toString(), maxLines: 3, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${counts['reactions'] ?? 0} ${ar ? 'إعجاب' : 'likes'} · ${counts['comments'] ?? 0} ${ar ? 'تعليق' : 'comments'}'),
+                      subtitle: Text('${counts['reactions'] ?? 0} ${ar ? 'إعجاب' : 'likes'} · ${counts['comments'] ?? 0} ${ar ? 'تعليق' : 'comments'} · ${counts['views'] ?? 0} ${ar ? 'مشاهدة' : 'views'}'),
                     ),
                   );
                 }),
