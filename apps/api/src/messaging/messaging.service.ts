@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { ConversationMemberRole, ConversationType, UserStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { CreateDirectDto } from './dto/create-direct.dto';
+import { CreateGroupDto } from './dto/create-group.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
 
@@ -56,6 +57,29 @@ export class MessagingService {
       if (raced) return { ...raced, alreadyExists: true };
       throw error;
     }
+  }
+
+  async createGroup(userId: string, dto: CreateGroupDto) {
+    const usernames = [...new Set(dto.memberUsernames.map((name) => name.toLowerCase()))];
+    const users = await this.prisma.user.findMany({
+      where: { username: { in: usernames }, status: UserStatus.ACTIVE },
+      select: { id: true, username: true },
+    });
+    if (users.length !== usernames.length) throw new BadRequestException('One or more group members are unavailable');
+    if (users.some((user) => user.id === userId)) throw new BadRequestException('Do not include yourself in the member list');
+    return this.prisma.conversation.create({
+      data: {
+        type: ConversationType.GROUP,
+        title: dto.title.trim(),
+        members: {
+          create: [
+            { userId, role: ConversationMemberRole.OWNER },
+            ...users.map((user) => ({ userId: user.id, role: ConversationMemberRole.MEMBER })),
+          ],
+        },
+      },
+      select: { id: true, type: true, title: true, createdAt: true },
+    });
   }
 
   async listConversations(userId: string, query: MessagesQueryDto) {
