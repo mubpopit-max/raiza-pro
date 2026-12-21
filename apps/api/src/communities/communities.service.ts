@@ -165,4 +165,47 @@ export class CommunitiesService {
     await this.prisma.communityMembership.delete({ where: { communityId_userId: { communityId, userId: memberId } } });
     return { success: true };
   }
+
+  private async requireCommunityAccess(userId: string, communityId: string) {
+    const community = await this.prisma.community.findUnique({
+      where: { id: communityId }, select: { id: true, visibility: true },
+    });
+    if (!community) throw new NotFoundException('Community not found');
+    if (community.visibility === CommunityVisibility.PRIVATE) {
+      const membership = await this.prisma.communityMembership.findUnique({
+        where: { communityId_userId: { communityId, userId } }, select: { status: true },
+      });
+      if (membership?.status !== CommunityMemberStatus.ACTIVE) throw new NotFoundException('Community not found');
+    }
+  }
+
+  async createPost(userId: string, communityId: string, content: string) {
+    await this.requireCommunityAccess(userId, communityId);
+    const membership = await this.prisma.communityMembership.findUnique({
+      where: { communityId_userId: { communityId, userId } }, select: { status: true },
+    });
+    if (membership?.status !== CommunityMemberStatus.ACTIVE) {
+      throw new ForbiddenException('Active community membership required to publish');
+    }
+    return this.prisma.communityPost.create({
+      data: { communityId, authorId: userId, content: content.trim() },
+      select: { id: true, communityId: true, content: true, createdAt: true,
+        author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+  }
+
+  async listPosts(userId: string, communityId: string, query: CommunityQueryDto) {
+    await this.requireCommunityAccess(userId, communityId);
+    const rows = await this.prisma.communityPost.findMany({
+      where: { communityId },
+      take: query.limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, communityId: true, content: true, createdAt: true,
+        author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+    const more = rows.length > query.limit;
+    const items = more ? rows.slice(0, query.limit) : rows;
+    return { items, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
+  }
 }
