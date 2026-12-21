@@ -20,10 +20,15 @@ export class AccessTokenGuard implements CanActivate {
     const [scheme, token] = (request.headers.authorization ?? '').split(' ');
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Access token required');
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; username: string; role: string; typ: string }>(
+      const payload = await this.jwt.verifyAsync<{ sub: string; sid: string; username: string; role: string; typ: string }>(
         token, { secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET') },
       );
-      if (payload.typ !== 'access' || !payload.sub) throw new Error('Wrong token type');
+      if (payload.typ !== 'access' || !payload.sub || !payload.sid) throw new Error('Wrong token type');
+      const session = await this.prisma.refreshSession.findFirst({
+        where: { id: payload.sid, userId: payload.sub, revokedAt: null, expiresAt: { gt: new Date() } },
+        select: { id: true },
+      });
+      if (!session) throw new Error('Session revoked');
       const user = await this.prisma.user.findUnique({
         where: { id: payload.sub }, select: { id: true, username: true, role: true, status: true },
       });
