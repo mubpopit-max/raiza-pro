@@ -3,7 +3,7 @@ import { MessagingService } from './messaging.service';
 
 describe('MessagingService', () => {
   const prisma = {
-    user: { findFirst: jest.fn() },
+    user: { findFirst: jest.fn(), findMany: jest.fn() },
     conversation: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     conversationMember: { findUnique: jest.fn(), update: jest.fn() },
     message: { findMany: jest.fn(), create: jest.fn() },
@@ -28,6 +28,21 @@ describe('MessagingService', () => {
     const result = await service.createDirect('user-1', { username: 'person' });
     expect(result).toMatchObject({ id: 'conversation-1', alreadyExists: true });
     expect(prisma.conversation.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a group with the creator as owner and active members', async () => {
+    prisma.user.findMany.mockResolvedValue([{ id: 'member-2', username: 'friend' }]);
+    prisma.conversation.create.mockResolvedValue({ id: 'group-1', type: 'GROUP', title: 'Friends' });
+    const result = await service.createGroup('owner-id', { title: 'Friends', memberUsernames: ['friend'] });
+    expect(result).toMatchObject({ id: 'group-1', type: 'GROUP' });
+    expect(prisma.conversation.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        members: { create: [
+          { userId: 'owner-id', role: 'OWNER' },
+          { userId: 'member-2', role: 'MEMBER' },
+        ] },
+      }),
+    }));
   });
 
   it('does not disclose messages to a non-member', async () => {
