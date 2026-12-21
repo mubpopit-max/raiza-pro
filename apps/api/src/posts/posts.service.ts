@@ -79,7 +79,7 @@ export class PostsService {
 
   async feed(userId: string, query: FeedQueryDto) {
     const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
-    const allowedRatings = [PostAgeRating.ALL_AGES];
+    const allowedRatings: PostAgeRating[] = [PostAgeRating.ALL_AGES];
     if (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) allowedRatings.push(PostAgeRating.TEEN_13_PLUS);
     if (viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED) allowedRatings.push(PostAgeRating.ADULT_18_PLUS);
     const follows = await this.prisma.follow.findMany({
