@@ -9,7 +9,7 @@ import { MessagesQueryDto } from './dto/messages-query.dto';
 export class MessagingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async requireMember(userId: string, conversationId: string) {
+  async assertMember(userId: string, conversationId: string) {
     const member = await this.prisma.conversationMember.findUnique({
       where: { conversationId_userId: { conversationId, userId } },
       select: { id: true, role: true, lastReadAt: true },
@@ -88,7 +88,7 @@ export class MessagingService {
   }
 
   async listMessages(userId: string, conversationId: string, query: MessagesQueryDto) {
-    await this.requireMember(userId, conversationId);
+    await this.assertMember(userId, conversationId);
     const rows = await this.prisma.message.findMany({
       where: { conversationId, deletedAt: null },
       take: query.limit + 1,
