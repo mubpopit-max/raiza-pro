@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PostsService } from './posts.service';
 
 describe('PostsService', () => {
@@ -41,7 +41,7 @@ describe('PostsService', () => {
       .mockResolvedValueOnce({ id: 'post-1', authorId: 'creator', visibility: 'FOLLOWERS', author: { visibility: 'PUBLIC' } })
       .mockResolvedValueOnce({ authorId: 'creator', visibility: 'FOLLOWERS', author: { visibility: 'PUBLIC' } });
     prisma.follow.findUnique.mockResolvedValue(null);
-    await expect(service.getPost('stranger', 'post-1')).rejects.toBeInstanceOf(require('@nestjs/common').NotFoundException);
+    await expect(service.getPost('stranger', 'post-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('creates a text post with default public visibility', async () => {
