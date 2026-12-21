@@ -868,6 +868,21 @@ class _CommunityDiscussionPageState extends State<_CommunityDiscussionPage> {
                             Text((post['content'] ?? '').toString()),
                             const SizedBox(height: 8),
                             Text((post['createdAt'] ?? '').toString(), style: Theme.of(context).textTheme.bodySmall),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton.icon(
+                                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => _CommunityCommentsPage(
+                                    api: widget.api,
+                                    communityId: widget.community['id'].toString(),
+                                    post: post,
+                                    isArabic: ar,
+                                  ),
+                                )),
+                                icon: const Icon(Icons.mode_comment_outlined, size: 18),
+                                label: Text(ar ? 'التعليقات والردود' : 'Comments & replies'),
+                              ),
+                            ),
                           ]),
                         ),
                       );
@@ -875,6 +890,148 @@ class _CommunityDiscussionPageState extends State<_CommunityDiscussionPage> {
                   ),
                 );
               },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _CommunityCommentsPage extends StatefulWidget {
+  const _CommunityCommentsPage({required this.api, required this.communityId, required this.post, required this.isArabic});
+  final RaizaApiClient api;
+  final String communityId;
+  final Map<String, dynamic> post;
+  final bool isArabic;
+
+  @override
+  State<_CommunityCommentsPage> createState() => _CommunityCommentsPageState();
+}
+
+class _CommunityCommentsPageState extends State<_CommunityCommentsPage> {
+  final _composer = TextEditingController();
+  late Future<Map<String, dynamic>> _comments;
+  String? _replyTo;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _comments = _load();
+  }
+
+  Future<Map<String, dynamic>> _load() => widget.api.getCommunityComments(
+    widget.communityId, widget.post['id'].toString(),
+  );
+
+  Future<void> _reload() async {
+    setState(() => _comments = _load());
+    await _comments;
+  }
+
+  Future<void> _send() async {
+    final content = _composer.text.trim();
+    if (content.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.api.createCommunityComment(
+        widget.communityId, widget.post['id'].toString(), content, parentId: _replyTo,
+      );
+      _composer.clear();
+      setState(() => _replyTo = null);
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        appBar: AppBar(title: Text(ar ? 'التعليقات والردود' : 'Comments & replies')),
+        body: Column(children: [
+          Expanded(
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _comments,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
+                final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+                if (items.isEmpty) return Center(child: Text(ar ? 'لا توجد تعليقات بعد.' : 'No comments yet.'));
+                return RefreshIndicator(
+                  onRefresh: _reload,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final item = Map<String, dynamic>.from(items[index] as Map);
+                      final author = Map<String, dynamic>.from(item['author'] as Map? ?? {});
+                      final isReply = item['parentId'] != null;
+                      return Card(
+                        margin: EdgeInsetsDirectional.only(start: isReply ? 28 : 0),
+                        color: RaizaColors.surface,
+                        child: ListTile(
+                          title: Text((author['displayName'] ?? author['username'] ?? '').toString(),
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text((item['content'] ?? '').toString()),
+                          trailing: IconButton(
+                            tooltip: ar ? 'رد' : 'Reply',
+                            icon: const Icon(Icons.reply_rounded, color: RaizaColors.cyan),
+                            onPressed: () {
+                              setState(() => _replyTo = item['id'].toString());
+                              FocusScope.of(context).requestFocus(FocusNode());
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+          if (_replyTo != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 4),
+              child: Row(children: [
+                Expanded(child: Text(ar ? 'تكتب رداً على تعليق' : 'Replying to a comment')),
+                IconButton(onPressed: () => setState(() => _replyTo = null), icon: const Icon(Icons.close)),
+              ]),
+            ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Expanded(child: TextField(
+                  controller: _composer,
+                  minLines: 1,
+                  maxLines: 3,
+                  maxLength: 1000,
+                  decoration: InputDecoration(
+                    hintText: ar ? 'اكتب تعليقاً...' : 'Write a comment...',
+                    border: const OutlineInputBorder(),
+                  ),
+                )),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _busy ? null : _send,
+                  icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
+                ),
+              ]),
             ),
           ),
         ]),
