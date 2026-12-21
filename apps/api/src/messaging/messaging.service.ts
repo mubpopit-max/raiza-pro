@@ -153,6 +153,31 @@ export class MessagingService {
     });
   }
 
+  async editMessage(userId: string, conversationId: string, messageId: string, dto: SendMessageDto) {
+    await this.assertMember(userId, conversationId);
+    const content = dto.content.trim();
+    if (!content) throw new BadRequestException('Message cannot be empty');
+    const result = await this.prisma.message.updateMany({
+      where: { id: messageId, conversationId, senderId: userId, deletedAt: null },
+      data: { content, editedAt: new Date() },
+    });
+    if (!result.count) throw new NotFoundException('Message not found');
+    return this.prisma.message.findFirst({
+      where: { id: messageId, conversationId, senderId: userId, deletedAt: null },
+      select: { id: true, conversationId: true, senderId: true, content: true, createdAt: true, editedAt: true },
+    });
+  }
+
+  async deleteMessage(userId: string, conversationId: string, messageId: string) {
+    await this.assertMember(userId, conversationId);
+    const result = await this.prisma.message.updateMany({
+      where: { id: messageId, conversationId, senderId: userId, deletedAt: null },
+      data: { content: '', deletedAt: new Date() },
+    });
+    if (!result.count) throw new NotFoundException('Message not found');
+    return { success: true };
+  }
+
   async markRead(userId: string, conversationId: string) {
     await this.assertMember(userId, conversationId);
     await this.prisma.conversationMember.update({
