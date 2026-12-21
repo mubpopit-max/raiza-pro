@@ -38,7 +38,7 @@ abstract final class RaizaTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: RaizaColors.surface,
-        indicatorColor: RaizaColors.electricBlue.withValues(alpha: 0.22),
+        indicatorColor: RaizaColors.electricBlue.withOpacity(0.22),
         labelTextStyle: const WidgetStatePropertyAll(
           TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
         ),
