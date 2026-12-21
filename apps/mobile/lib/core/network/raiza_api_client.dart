@@ -207,6 +207,8 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getAdminAnalyticsOverview() => _request('GET', '/admin/analytics/overview');
+
   Future<Map<String, dynamic>> getAgeAssessment() => _request('GET', '/me/age-assessment');
 
   Future<Map<String, dynamic>> updateAgeAssessment(String ageBand) =>
