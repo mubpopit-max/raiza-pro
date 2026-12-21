@@ -173,6 +173,16 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> getMediaReadUrl(String assetId) => _request('GET', '/media/$assetId/read-url');
 
+  Future<Map<String, dynamic>> getMediaPlayback(String assetId) async {
+    final result = await _request('GET', '/media/$assetId/playback');
+    if (result['manifestPath'] is String) {
+      result['manifestUrl'] = '$_baseUrl${result['manifestPath']}';
+      final access = await _storage.read(key: _accessKey);
+      if (access != null) result['headers'] = {'Authorization': 'Bearer $access'};
+    }
+    return result;
+  }
+
   Future<Map<String, dynamic>> toggleLike(String postId) => _request('POST', '/posts/$postId/like');
 
   Future<Map<String, dynamic>> joinCommunity(String communityId) => _request('POST', '/communities/$communityId/join');
