@@ -127,6 +127,7 @@ model User {
   moderationActions ModerationLog[]
   ownedCommunities Community[]
   communityPosts CommunityPost[]
+  communityComments CommunityComment[]
   communityMemberships CommunityMembership[]
   walletAccounts WalletAccount[]
   walletTransactions WalletTransaction[] @relation("WalletActor")
@@ -638,6 +639,25 @@ model CommunityPost {
   updatedAt   DateTime  @updatedAt
   community  Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
   author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments   CommunityComment[]
   @@index([communityId, createdAt, id])
+  @@index([authorId, createdAt])
+}
+
+model CommunityComment {
+  id        String    @id @default(uuid()) @db.Uuid
+  postId    String    @db.Uuid
+  authorId  String    @db.Uuid
+  parentId  String?   @db.Uuid
+  content   String    @db.VarChar(1000)
+  status    CommentStatus @default(PUBLISHED)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent    CommunityComment? @relation("CommunityCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   CommunityComment[] @relation("CommunityCommentReplies")
+  @@index([postId, status, createdAt, id])
+  @@index([parentId, createdAt])
   @@index([authorId, createdAt])
 }
