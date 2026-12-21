@@ -11,6 +11,16 @@ type AuthenticatedRequest = { user: { sub: string } };
 export class ProfileController {
   constructor(private readonly auth: AuthService) {}
 
+  @Get('sessions')
+  getSessions(@Req() request: AuthenticatedRequest) {
+    return this.auth.getSessions(request.user.sub);
+  }
+
+  @Delete('sessions/:sessionId')
+  revokeSession(@Req() request: AuthenticatedRequest, @Param('sessionId') sessionId: string) {
+    return this.auth.revokeSession(request.user.sub, sessionId);
+  }
+
   @Get()
   getProfile(@Req() request: AuthenticatedRequest) {
     return this.auth.getProfile(request.user.sub);
