@@ -155,7 +155,7 @@ export class MediaService {
   }
 
   async getHlsSegment(userId: string, assetId: string, variant: string, segment: string) {
-    if (!/^(360p|720p)$/.test(variant) || !/^segment_[0-9]{5}\\.ts$/.test(segment)) {
+    if (!/^(360p|720p)$/.test(variant) || !/^segment_[0-9]{5}\.ts$/.test(segment)) {
       throw new NotFoundException('Video segment not found');
     }
     const asset = await this.findReadableAsset(userId, assetId);
