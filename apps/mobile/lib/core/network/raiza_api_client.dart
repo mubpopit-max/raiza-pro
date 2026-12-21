@@ -173,6 +173,12 @@ class RaizaApiClient {
   Future<Map<String, dynamic>> sendMessage(String conversationId, String content) =>
       _request('POST', '/messaging/conversations/$conversationId/messages', body: {'content': content});
 
+  Future<Map<String, dynamic>> editMessage(String conversationId, String messageId, String content) =>
+      _request('PATCH', '/messaging/conversations/$conversationId/messages/$messageId', body: {'content': content});
+
+  Future<Map<String, dynamic>> deleteMessage(String conversationId, String messageId) =>
+      _request('DELETE', '/messaging/conversations/$conversationId/messages/$messageId');
+
   Future<Map<String, dynamic>> markConversationRead(String conversationId) =>
       _request('POST', '/messaging/conversations/$conversationId/read');
 
