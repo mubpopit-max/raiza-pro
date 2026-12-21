@@ -37,22 +37,24 @@ export class CreatorStudioService {
           select: {
             reactions: true,
             comments: { where: { status: CommentStatus.PUBLISHED } },
+            views: true,
           },
         },
       },
     });
-    const [publishedPosts, totalLikes, totalComments] = await Promise.all([
+    const [publishedPosts, totalLikes, totalComments, totalViews] = await Promise.all([
       this.prisma.post.count({ where: { authorId: userId, status: PostStatus.PUBLISHED } }),
       this.prisma.postReaction.count({ where: { post: { authorId: userId, status: PostStatus.PUBLISHED } } }),
       this.prisma.comment.count({ where: { post: { authorId: userId, status: PostStatus.PUBLISHED }, status: CommentStatus.PUBLISHED } }),
+      this.prisma.postView.count({ where: { post: { authorId: userId, status: PostStatus.PUBLISHED } } }),
     ]);
 
     return {
       creator: { id: user.id, username: user.username, displayName: user.displayName },
       audience: { followers: user._count.followers, following: user._count.following },
-      content: { publishedPosts, totalLikes, totalComments, views: null },
+      content: { publishedPosts, totalLikes, totalComments, totalViews },
       recentPosts: posts,
-      metricsNote: 'Views and revenue are not tracked yet; no estimated values are shown.',
+      metricsNote: 'Views count unique viewers per post per UTC day. Revenue is not tracked yet; no estimated values are shown.',
     };
   }
 }
