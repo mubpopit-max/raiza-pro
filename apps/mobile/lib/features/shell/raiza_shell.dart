@@ -150,29 +150,109 @@ class _LoginPanel extends StatefulWidget {
 class _LoginPanelState extends State<_LoginPanel> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _email = TextEditingController();
+  final _username = TextEditingController();
+  final _displayName = TextEditingController();
+  final _verificationToken = TextEditingController();
   bool _busy = false;
+  bool _registerMode = false;
+  bool _verifyMode = false;
   String? _error;
+  String? _notice;
 
   @override
   void dispose() {
     _identifier.dispose();
     _password.dispose();
+    _email.dispose();
+    _username.dispose();
+    _displayName.dispose();
+    _verificationToken.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    if (_verifyMode) {
+      await _verifyEmail();
+      return;
+    }
+    if (_registerMode) {
+      await _register();
+      return;
+    }
     if (_identifier.text.trim().isEmpty || _password.text.isEmpty) {
       setState(() => _error = widget.isArabic ? 'أدخل بيانات الدخول.' : 'Enter your sign-in details.');
       return;
     }
-    setState(() { _busy = true; _error = null; });
+    setState(() { _busy = true; _error = null; _notice = null; });
     try {
       await widget.api.login(identifier: _identifier.text.trim(), password: _password.text);
       widget.onLogin();
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) { setState(() => _busy = false); }
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _register() async {
+    if (_username.text.trim().isEmpty || _email.text.trim().isEmpty ||
+        _displayName.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = widget.isArabic ? 'أكمل جميع بيانات التسجيل.' : 'Complete all registration fields.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; _notice = null; });
+    try {
+      final result = await widget.api.register(
+        username: _username.text.trim(),
+        email: _email.text.trim(),
+        displayName: _displayName.text.trim(),
+        password: _password.text,
+      );
+      setState(() {
+        _verifyMode = true;
+        _registerMode = false;
+        _notice = (result['message'] ?? (widget.isArabic ? 'أُنشئ الحساب. أدخل رمز التحقق.' : 'Account created. Enter the verification token.')).toString();
+      });
+    } on RaizaApiException catch (error) {
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verifyEmail() async {
+    if (_verificationToken.text.trim().isEmpty) {
+      setState(() => _error = widget.isArabic ? 'أدخل رمز التحقق.' : 'Enter the verification token.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      final result = await widget.api.verifyEmail(_verificationToken.text.trim());
+      setState(() {
+        _verifyMode = false;
+        _notice = (result['message'] ?? (widget.isArabic ? 'تم التحقق. يمكنك تسجيل الدخول.' : 'Verified. You can sign in.')).toString();
+      });
+    } on RaizaApiException catch (error) {
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resendVerification() async {
+    if (_email.text.trim().isEmpty) {
+      setState(() => _error = widget.isArabic ? 'أدخل بريدك الإلكتروني أولاً.' : 'Enter your email first.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      final result = await widget.api.resendVerification(_email.text.trim());
+      setState(() => _notice = (result['message'] ?? '').toString());
+    } on RaizaApiException catch (error) {
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -198,19 +278,45 @@ class _LoginPanelState extends State<_LoginPanel> {
                   const SizedBox(height: 16),
                   Text(ar ? 'أبعد من التواصل' : 'Beyond Connection', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 28),
-                  TextField(controller: _identifier, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني أو اسم المستخدم' : 'Email or username', border: const OutlineInputBorder())),
+                  if (_registerMode) ...[
+                    TextField(controller: _displayName, decoration: InputDecoration(labelText: ar ? 'الاسم الظاهر' : 'Display name', border: const OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: _username, decoration: InputDecoration(labelText: ar ? 'اسم المستخدم' : 'Username', border: const OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني' : 'Email', border: const OutlineInputBorder())),
+                  ] else if (_verifyMode) ...[
+                    TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني' : 'Email', border: const OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: _verificationToken, decoration: InputDecoration(labelText: ar ? 'رمز التحقق' : 'Verification token', border: const OutlineInputBorder())),
+                  ] else
+                    TextField(controller: _identifier, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني أو اسم المستخدم' : 'Email or username', border: const OutlineInputBorder())),
                   const SizedBox(height: 14),
-                  TextField(controller: _password, obscureText: true, onSubmitted: (_) => _submit(), decoration: InputDecoration(labelText: ar ? 'كلمة المرور' : 'Password', border: const OutlineInputBorder())),
+                  if (!_verifyMode)
+                    TextField(controller: _password, obscureText: true, onSubmitted: (_) => _submit(), decoration: InputDecoration(labelText: ar ? 'كلمة المرور' : 'Password', border: const OutlineInputBorder())),
+                  if (_notice != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_notice!, style: const TextStyle(color: RaizaColors.cyan)),
+                  ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(_error!, style: const TextStyle(color: Colors.redAccent)),
                   ],
                   const SizedBox(height: 20),
-                  FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(ar ? 'تسجيل الدخول' : 'Sign in')),
+                  FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_verifyMode ? (ar ? 'تحقق من البريد' : 'Verify email') : _registerMode ? (ar ? 'إنشاء الحساب' : 'Create account') : (ar ? 'تسجيل الدخول' : 'Sign in'))),
+                  if (_verifyMode) TextButton(onPressed: _busy ? null : _resendVerification, child: Text(ar ? 'إعادة إرسال رابط التحقق' : 'Resend verification email')),
+                  TextButton(
+                    onPressed: _busy ? null : () => setState(() {
+                      _registerMode = !_registerMode;
+                      _verifyMode = false;
+                      _error = null;
+                      _notice = null;
+                    }),
+                    child: Text(_registerMode ? (ar ? 'لديك حساب؟ تسجيل الدخول' : 'Already have an account? Sign in') : (ar ? 'إنشاء حساب جديد' : 'Create a new account')),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     widget.api.isConfigured
-                      ? (ar ? 'تسجيل الحسابات الجديدة والتحقق من البريد سيُضافان في واجهة التسجيل التالية.' : 'Account registration and email verification will be added in the next onboarding flow.')
+                      ? (ar ? 'يتطلب إنشاء الحساب إعداد خدمة البريد الإلكتروني على الخادم لإرسال رابط التحقق.' : 'Account creation requires the server email delivery service to be configured.')
                       : (ar ? 'لم يُحدد عنوان الخادم بعد. اضبط RAIZA_API_BASE_URL قبل تشغيل التطبيق.' : 'The API server URL is not configured. Set RAIZA_API_BASE_URL before running the app.'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
