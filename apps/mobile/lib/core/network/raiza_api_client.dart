@@ -106,7 +106,7 @@ class RaizaApiClient {
     final headers = <String, String>{
       'Accept': 'application/json',
       if (body != null) 'Content-Type': 'application/json',
-      if (access != null) 'Authorization': 'Bearer ' + access,
+      if (access != null) 'Authorization': 'Bearer $access',
     };
     late http.Response response;
     try {
