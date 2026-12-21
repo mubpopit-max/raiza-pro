@@ -178,7 +178,7 @@ class _ChatScreenState extends State<ChatScreen> {
       socket.onConnect((_) {
         socket.emit('conversation:join', {'conversationId': widget.conversationId});
       });
-      socket.on('message:new', (_) { if (mounted) _reload(); });
+      socket.on('message:new', (_) { if (mounted) { _reload(); } });
       socket.connect();
     } catch (_) {
       // REST messaging remains available if realtime transport is not configured.
