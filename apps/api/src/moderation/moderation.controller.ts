@@ -22,6 +22,11 @@ export class ModerationController {
     return this.moderation.listQueue(req.user.role, query);
   }
 
+  @Post('moderation/reports/:reportId/claim')
+  claim(@Req() req: AuthenticatedRequest, @Param('reportId', ParseUUIDPipe) reportId: string) {
+    return this.moderation.claim(req.user.role, req.user.sub, reportId);
+  }
+
   @Post('moderation/reports/:reportId/decision')
   decide(
     @Req() req: AuthenticatedRequest,
