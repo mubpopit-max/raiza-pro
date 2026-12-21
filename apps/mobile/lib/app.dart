@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+
+import 'core/theme/raiza_theme.dart';
+import 'features/shell/raiza_shell.dart';
+
+class RaizaProApp extends StatefulWidget {
+  const RaizaProApp({super.key});
+
+  @override
+  State<RaizaProApp> createState() => _RaizaProAppState();
+}
+
+class _RaizaProAppState extends State<RaizaProApp> {
+  Locale _locale = const Locale('ar');
+
+  void _setLocale(Locale locale) {
+    setState(() => _locale = locale);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'RAIZA PRO',
+      debugShowCheckedModeBanner: false,
+      theme: RaizaTheme.dark(),
+      locale: _locale,
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      home: RaizaShell(
+        locale: _locale,
+        onLocaleChanged: _setLocale,
+      ),
+    );
+  }
+}
