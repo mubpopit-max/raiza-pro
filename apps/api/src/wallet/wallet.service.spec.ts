@@ -75,7 +75,7 @@ describe('WalletService', () => {
 
   it('returns a prior result for a repeated idempotency key without debiting twice', async () => {
     prisma.user.findUnique.mockResolvedValue({ id: 'recipient-id', username: 'receiver', status: 'ACTIVE' });
-    tx.walletTransaction.findUnique.mockResolvedValue({ id: 'prior-transaction', asset: WalletAsset.RZC, amount: 250n, type: WalletTransactionType.TRANSFER });
+    tx.walletTransaction.findUnique.mockResolvedValue({ id: 'prior-transaction', asset: WalletAsset.RZC, amount: 250n, type: WalletTransactionType.TRANSFER, targetUserId: 'recipient-id' });
     const result = await service.transferRzc('sender-id', {
       recipientUsername: 'receiver', amount: '250', idempotencyKey: 'request-key-12345678',
     });
