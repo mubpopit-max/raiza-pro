@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class DiscoveryQueryDto {
@@ -12,8 +12,4 @@ export class DiscoveryQueryDto {
   @Min(1)
   @Max(20)
   limit = 10;
-
-  @IsOptional()
-  @IsUUID()
-  cursor?: string;
 }
