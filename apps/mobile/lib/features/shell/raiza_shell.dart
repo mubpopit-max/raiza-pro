@@ -547,10 +547,12 @@ class _PostMediaState extends State<_PostMedia> {
 
   Future<void> _load() async {
     try {
-      final response = await widget.api.getMediaReadUrl(widget.asset['id'].toString());
-      final url = response['url'] as String;
-      if (widget.asset['kind'] == 'VIDEO') {
-        final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+      final response = await widget.api.getMediaPlayback(widget.asset['id'].toString());
+      final isVideo = widget.asset['kind'] == 'VIDEO';
+      final url = (isVideo ? response['manifestUrl'] : response['previewUrl']) as String;
+      if (isVideo) {
+        final headers = Map<String, String>.from(response['headers'] as Map? ?? {});
+        final controller = VideoPlayerController.networkUrl(Uri.parse(url), httpHeaders: headers);
         await controller.initialize();
         if (!mounted) {
           await controller.dispose();
