@@ -258,7 +258,7 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, username: true, displayName: true, bio: true, avatarUrl: true, visibility: true, createdAt: true },
+      select: { id: true, username: true, displayName: true, bio: true, avatarUrl: true, visibility: true, role: true, status: true, createdAt: true },
     });
     if (!user) throw new UnauthorizedException();
     return user;
