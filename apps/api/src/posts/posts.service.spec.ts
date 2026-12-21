@@ -4,10 +4,11 @@ import { PostsService } from './posts.service';
 describe('PostsService', () => {
   const prisma = {
     mediaAsset: { findFirst: jest.fn() },
-    post: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
-    comment: { findFirst: jest.fn(), create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), delete: jest.fn() },
+    post: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), count: jest.fn().mockResolvedValue(0) },
+    comment: { findFirst: jest.fn(), create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), delete: jest.fn(), count: jest.fn().mockResolvedValue(0) },
     postReaction: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
     postView: { create: jest.fn() },
+    contentSafetyFlag: { create: jest.fn() },
     follow: { findMany: jest.fn(), findUnique: jest.fn() },
   };
   const service = new PostsService(prisma as any);
