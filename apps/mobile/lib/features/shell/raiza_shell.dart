@@ -16,6 +16,7 @@ import '../marketplace/marketplace_screen.dart';
 import '../age_assurance/age_assessment_screen.dart';
 import '../admin_analytics/admin_analytics_screen.dart';
 import '../moderation/moderation_screen.dart';
+import '../profile/profile_settings_screen.dart';
 
 class RaizaShell extends StatefulWidget {
   const RaizaShell({
@@ -895,6 +896,24 @@ class _ProfilePageState extends State<_ProfilePage> {
               builder: (_) => AdminAnalyticsScreen(api: widget.api, isArabic: ar),
             )),
           ),
+        ListTile(
+          leading: const Icon(Icons.edit_outlined, color: RaizaColors.cyan),
+          title: Text(ar ? 'تعديل الملف الشخصي' : 'Edit profile'),
+          subtitle: Text(ar ? 'الاسم والنبذة والخصوصية' : 'Name, bio and privacy'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ProfileSettingsScreen(api: widget.api, isArabic: ar),
+          )),
+        ),
+        ListTile(
+          leading: const Icon(Icons.devices_outlined, color: RaizaColors.cyan),
+          title: Text(ar ? 'الجلسات النشطة' : 'Active sessions'),
+          subtitle: Text(ar ? 'مراجعة الأجهزة وإلغاء الجلسات' : 'Review devices and revoke sessions'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => SessionsScreen(api: widget.api, isArabic: ar),
+          )),
+        ),
         ListTile(
           leading: const Icon(Icons.verified_user_outlined, color: RaizaColors.cyan),
           title: Text(ar ? 'الفئة العمرية' : 'Age assessment'),
