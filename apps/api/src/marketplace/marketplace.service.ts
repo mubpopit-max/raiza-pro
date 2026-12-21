@@ -141,7 +141,21 @@ export class MarketplaceService {
         return { orderId: order.id, status: order.status, priceRzc: order.priceRzc.toString(), createdAt: order.createdAt, alreadyProcessed: false };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
-      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('Purchase request was already processed');
+      if ((error as { code?: string }).code === 'P2002') {
+        const previous = await this.prisma.walletTransaction.findUnique({
+          where: { actorUserId_idempotencyKey: { actorUserId: buyerId, idempotencyKey: dto.idempotencyKey } },
+          select: { id: true, type: true, asset: true, amount: true, targetUserId: true },
+        });
+        const order = previous ? await this.prisma.marketplaceOrder.findUnique({
+          where: { walletTransactionId: previous.id },
+          select: { id: true, itemId: true, status: true, priceRzc: true },
+        }) : null;
+        if (previous && order && previous.type === WalletTransactionType.PURCHASE && previous.asset === WalletAsset.RZC &&
+            previous.amount === item.priceRzc && previous.targetUserId === item.sellerId && order.itemId === item.id) {
+          return { orderId: order.id, status: order.status, priceRzc: order.priceRzc.toString(), alreadyProcessed: true };
+        }
+        throw new ConflictException('Purchase request was already processed');
+      }
       throw error;
     }
   }
