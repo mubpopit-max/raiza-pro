@@ -4,16 +4,17 @@ NestJS API workspace. The server is authoritative for identity, permissions, con
 
 ## Local setup
 
-1. Install Node.js 22+ and PostgreSQL.
+1. Install Node.js 22+ and Docker Compose.
 2. Copy `.env.example` to `.env`.
 3. Set two independent cryptographically random JWT secrets, each at least 32 characters.
 4. Configure SMTP host, sender, and credentials. Account verification and password recovery require working email delivery.
 5. Install dependencies: `npm install`.
 6. Generate Prisma client: `npm run prisma:generate`.
-7. Apply migrations: `npx prisma migrate deploy` (or `npm run prisma:migrate:dev -- --name identity_core` in local development if creating a new migration).
-8. Start the API: `npm run start:dev`.
+7. Ensure MinIO is running and S3_ENDPOINT, S3_PUBLIC_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, and S3_SECRET_KEY are correct.
+8. Apply migrations: `npx prisma migrate deploy` (or `npm run prisma:migrate:dev -- --name identity_core` in local development if creating a new migration).
+9. Start the API: `npm run start:dev`.
 
-A local PostgreSQL and Redis pair is available through `docker compose -f ../../docker-compose.dev.yml up -d`. Redis is provisioned but not yet wired into API features.
+A local PostgreSQL, Redis, and MinIO object store are available through `docker compose -f ../../docker-compose.dev.yml up -d`. The MinIO console is exposed on port 9001; its development-only credentials are declared in the compose file. Redis is provisioned but not yet wired into API features. For mobile-device testing, set S3_PUBLIC_ENDPOINT to an address reachable from the device (for example, the development machine's LAN IP); the API uses S3_ENDPOINT internally.
 
 ## Implemented in this foundation
 
@@ -27,6 +28,8 @@ A local PostgreSQL and Redis pair is available through `docker compose -f ../../
 - Password reset requests return a non-enumerating response.
 - Protected profile read/update and password-change endpoints, plus active-session listing and per-session revocation with basic device metadata.
 - Protected requests re-check account status in PostgreSQL.
+- Authenticated post, feed, comment, reply, like/unlike, and owner-authorized deletion endpoints.
+- S3-compatible media upload initiation using short-lived presigned PUT URLs; private MinIO bucket creation; upload completion checks object size, declared MIME type, and file signature before marking media ready; short-lived read URLs enforce owner/public-post access.
 - Startup rejects missing, short, or reused JWT secrets.
 
 ## API routes
@@ -44,12 +47,24 @@ A local PostgreSQL and Redis pair is available through `docker compose -f ../../
 - `DELETE /v1/me/sessions/:sessionId` (Bearer access token)
 - `PATCH /v1/me` (Bearer access token)
 - `PATCH /v1/me/password` (Bearer access token)
+- `POST /v1/posts` (Bearer access token)
+- `GET /v1/posts/feed` (Bearer access token; limit 1–30 and optional cursor)
+- `GET /v1/posts/:postId` (Bearer access token)
+- `DELETE /v1/posts/:postId` (author only)
+- `POST /v1/posts/:postId/comments` (Bearer access token)
+- `GET /v1/posts/:postId/comments` (Bearer access token)
+- `DELETE /v1/comments/:commentId` (comment author or post author)
+- `POST /v1/posts/:postId/like` (toggle like)
+- `POST /v1/media/uploads` (Bearer access token; JPEG/PNG/WebP images up to 25 MiB and MP4/WebM videos up to 250 MiB)
+- `POST /v1/media/:assetId/complete` (verify uploaded object before it can be attached to a post)
+- `GET /v1/media/:assetId/read-url` (short-lived signed read URL)
 
 ## Not complete / deployment requirements
 
 - SMTP provider and sender-domain verification must be configured and tested in the deployment environment.
 - The mobile deep-link/web pages for verification and password reset are not implemented yet.
 - Session/device management UI, MFA/passkeys, account deletion/export, age assurance, public profile privacy enforcement, audit log, and abuse detection remain future work.
-- Redis queues/cache, object storage, media pipeline, real-time gateways, and production observability are not wired yet.
+- Current media validation checks object size, declared content type, and file signature; it does not transcode video, generate thumbnails, extract duration/dimensions, virus-scan files, or perform moderation. Those pipeline stages remain future work.
+- Production S3-compatible storage, public endpoint routing, bucket lifecycle/cleanup, Redis queues/cache, real-time gateways, and production observability must be configured separately.
 - No production database has been provisioned or migrated by this repository change.
 - Do not expose SMTP credentials or JWT secrets in this public repository.
