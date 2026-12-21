@@ -838,7 +838,8 @@ class _CommunityDiscussionPageState extends State<_CommunityDiscussionPage> {
                 if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
                 if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
                 final items = snapshot.data?['items'] as List<dynamic>? ?? [];
-                if (items.isEmpty) return RefreshIndicator(
+                if (items.isEmpty) {
+                  return RefreshIndicator(
                   onRefresh: _reload,
                   child: ListView(children: [
                     const SizedBox(height: 90),
@@ -847,6 +848,7 @@ class _CommunityDiscussionPageState extends State<_CommunityDiscussionPage> {
                     Center(child: Text(ar ? 'لا توجد نقاشات بعد. ابدأ الحوار.' : 'No discussions yet. Start the conversation.')),
                   ]),
                 );
+                }
                 return RefreshIndicator(
                   onRefresh: _reload,
                   child: ListView.separated(
