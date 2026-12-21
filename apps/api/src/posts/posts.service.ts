@@ -44,11 +44,38 @@ export class PostsService {
     return this.serializePost(post);
   }
 
+  private async assertCanViewPost(userId: string, postId: string) {
+    const post = await this.prisma.post.findFirst({
+      where: { id: postId, status: PostStatus.PUBLISHED },
+      select: { authorId: true, visibility: true, author: { select: { visibility: true } } },
+    });
+    if (!post) throw new NotFoundException('Post not found');
+    if (post.authorId === userId) return;
+    if (post.visibility === PostVisibility.PRIVATE) throw new NotFoundException('Post not found');
+    const relation = await this.prisma.follow.findUnique({
+      where: { followerId_followingId: { followerId: userId, followingId: post.authorId } },
+      select: { status: true },
+    });
+    const isFollower = relation?.status === 'ACCEPTED';
+    if (post.visibility === PostVisibility.FOLLOWERS && !isFollower) throw new NotFoundException('Post not found');
+    if (post.author.visibility !== 'PUBLIC' && !isFollower) throw new NotFoundException('Post not found');
+  }
+
   async feed(userId: string, query: FeedQueryDto) {
+    const follows = await this.prisma.follow.findMany({
+      where: { followerId: userId, status: 'ACCEPTED' },
+      select: { followingId: true },
+    });
+    const followedIds = follows.map((follow) => follow.followingId);
     const rows = await this.prisma.post.findMany({
       where: {
         status: PostStatus.PUBLISHED,
-        OR: [{ visibility: PostVisibility.PUBLIC }, { authorId: userId }],
+        OR: [
+          { authorId: userId },
+          { visibility: PostVisibility.PUBLIC, author: { is: { visibility: 'PUBLIC' } } },
+          { visibility: PostVisibility.PUBLIC, authorId: { in: followedIds } },
+          { visibility: PostVisibility.FOLLOWERS, authorId: { in: followedIds } },
+        ],
       },
       take: (query.limit ?? 20) + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
@@ -65,6 +92,7 @@ export class PostsService {
     if (!post || (post.visibility !== PostVisibility.PUBLIC && post.authorId !== userId)) {
       throw new NotFoundException('Post not found');
     }
+    await this.assertCanViewPost(userId, postId);
     return this.serializePost(post);
   }
 
@@ -81,9 +109,8 @@ export class PostsService {
       where: { id: postId, status: PostStatus.PUBLISHED, commentsEnabled: true },
       select: { id: true, authorId: true, visibility: true },
     });
-    if (!post || (post.visibility !== PostVisibility.PUBLIC && post.authorId !== userId)) {
-      throw new NotFoundException('Post not found');
-    }
+    if (!post) throw new NotFoundException('Post not found');
+    await this.assertCanViewPost(userId, postId);
     if (dto.parentId) {
       const parent = await this.prisma.comment.findFirst({ where: { id: dto.parentId, postId }, select: { id: true } });
       if (!parent) throw new BadRequestException('Reply target must belong to the same post');
@@ -125,10 +152,11 @@ export class PostsService {
 
   async toggleLike(userId: string, postId: string) {
     const post = await this.prisma.post.findFirst({
-      where: { id: postId, status: PostStatus.PUBLISHED, OR: [{ visibility: PostVisibility.PUBLIC }, { authorId: userId }] },
+      where: { id: postId, status: PostStatus.PUBLISHED },
       select: { id: true },
     });
     if (!post) throw new NotFoundException('Post not found');
+    await this.assertCanViewPost(userId, postId);
     const existing = await this.prisma.postReaction.findUnique({ where: { postId_userId: { postId, userId } } });
     if (existing) {
       await this.prisma.postReaction.delete({ where: { id: existing.id } });
