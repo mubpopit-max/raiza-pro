@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -131,6 +132,21 @@ class RaizaApiClient {
   }
 
   Future<Map<String, dynamic>> getCreatorOverview() => _request('GET', '/creator/studio/overview');
+
+  Future<Map<String, dynamic>> getWallet() => _request('GET', '/wallet');
+
+  Future<Map<String, dynamic>> getWalletHistory({int limit = 20, String? cursor}) =>
+      _request('GET', '/wallet/transactions', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> transferRzc({required String recipientUsername, required String amount}) {
+    final random = Random.secure();
+    final key = List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
+    return _request('POST', '/wallet/transfers', body: {
+      'recipientUsername': recipientUsername,
+      'amount': amount,
+      'idempotencyKey': key,
+    });
+  }
 
   Future<Map<String, dynamic>> search(String term, {int limit = 10}) {
     return _request('GET', '/discover/search', query: {'q': term, 'limit': '$limit'});
