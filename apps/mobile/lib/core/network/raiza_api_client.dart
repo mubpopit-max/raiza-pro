@@ -118,6 +118,21 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> listConversations({int limit = 30, String? cursor}) =>
+      _request('GET', '/messaging/conversations', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> createDirectConversation(String username) =>
+      _request('POST', '/messaging/direct', body: {'username': username});
+
+  Future<Map<String, dynamic>> getMessages(String conversationId, {int limit = 30, String? cursor}) =>
+      _request('GET', '/messaging/conversations/$conversationId/messages', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> sendMessage(String conversationId, String content) =>
+      _request('POST', '/messaging/conversations/$conversationId/messages', body: {'content': content});
+
+  Future<Map<String, dynamic>> markConversationRead(String conversationId) =>
+      _request('POST', '/messaging/conversations/$conversationId/read');
+
   Future<Map<String, dynamic>> getComments(String postId, {int limit = 20}) =>
       _request('GET', '/posts/$postId/comments', query: {'limit': '$limit'});
 
