@@ -5,7 +5,7 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 
 /// Configure with --dart-define=RAIZA_API_BASE_URL=https://host/v1
 class RaizaApiClient {
@@ -119,14 +119,14 @@ class RaizaApiClient {
     });
   }
 
-  Future<IO.Socket> connectMessagingSocket() async {
+  Future<socket_io.Socket> connectMessagingSocket() async {
     if (!isConfigured) throw const RaizaApiException('RAIZA_API_BASE_URL is not configured');
     final access = await _storage.read(key: _accessKey);
     if (access == null || access.isEmpty) throw const RaizaApiException('Sign in to use messaging');
     final origin = Uri.parse(_baseUrl).replace(path: '', query: null, fragment: null).toString();
-    final socket = IO.io(
+    final socket = socket_io.io(
       '$origin/messaging',
-      IO.OptionBuilder()
+      socket_io.OptionBuilder()
           .setTransports(['websocket'])
           .setAuth({'accessToken': access})
           .disableAutoConnect()
