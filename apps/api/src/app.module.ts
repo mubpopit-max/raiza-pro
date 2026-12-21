@@ -11,6 +11,7 @@ import { MediaModule } from './media/media.module';
 import { SocialModule } from './social/social.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { CommunitiesModule } from './communities/communities.module';
+import { DiscoveryModule } from './discovery/discovery.module';
 
 function validateEnvironment(config: Record<string, unknown>) {
   const access = String(config.JWT_ACCESS_SECRET ?? '');
@@ -33,6 +34,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     SocialModule,
     ModerationModule,
     CommunitiesModule,
+    DiscoveryModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
