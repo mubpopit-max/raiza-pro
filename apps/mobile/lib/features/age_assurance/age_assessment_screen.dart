@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 import '../../core/network/raiza_api_client.dart';
@@ -28,11 +30,13 @@ class _AgeAssessmentScreenState extends State<AgeAssessmentScreen> {
   Future<void> _load() async {
     try {
       final result = await widget.api.getAgeAssessment();
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _ageBand = (result['ageBand'] ?? _ageBand).toString();
         _status = result['ageAssuranceStatus']?.toString();
-        _loading = false;
-      });
+          _loading = false;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() { _error = error.toString(); _loading = false; });
     }
@@ -46,7 +50,7 @@ class _AgeAssessmentScreenState extends State<AgeAssessmentScreen> {
         _status = result['ageAssuranceStatus']?.toString();
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) { setState(() => _error = error.toString()); }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
