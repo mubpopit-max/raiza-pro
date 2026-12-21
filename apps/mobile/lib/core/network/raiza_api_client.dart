@@ -101,7 +101,7 @@ class RaizaApiClient {
     bool retryAfterRefresh = true,
   }) async {
     if (!isConfigured) throw const RaizaApiException('RAIZA_API_BASE_URL is not configured');
-    final uri = Uri.parse(_baseUrl + path).replace(queryParameters: query);
+    final uri = Uri.parse('$_baseUrl$path').replace(queryParameters: query);
     final access = authenticated ? await _storage.read(key: _accessKey) : null;
     final headers = <String, String>{
       'Accept': 'application/json',
@@ -129,7 +129,7 @@ class RaizaApiClient {
     final decoded = response.body.isEmpty ? <String, dynamic>{} : _decode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final message = decoded['message'];
-      throw RaizaApiException(message is String ? message : 'Request failed (' + response.statusCode.toString() + ')',
+      throw RaizaApiException(message is String ? message : 'Request failed (${response.statusCode})',
           statusCode: response.statusCode);
     }
     return decoded;
