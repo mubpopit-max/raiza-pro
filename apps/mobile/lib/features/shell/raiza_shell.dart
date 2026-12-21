@@ -12,6 +12,7 @@ import '../../core/theme/raiza_theme.dart';
 import '../creator_studio/creator_studio_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../messaging/messages_screen.dart';
+import '../marketplace/marketplace_screen.dart';
 
 class RaizaShell extends StatefulWidget {
   const RaizaShell({
@@ -858,6 +859,15 @@ class _ProfilePageState extends State<_ProfilePage> {
         Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 24),
         ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(ar ? 'حالة الحساب' : 'Account status'), subtitle: Text((user['status'] ?? (ar ? 'نشط' : 'Active')).toString())),
+        ListTile(
+          leading: const Icon(Icons.storefront_outlined, color: RaizaColors.cyan),
+          title: Text(ar ? 'السوق الرقمي' : 'Marketplace'),
+          subtitle: Text(ar ? 'المنتجات الرقمية والشراء بوحدات RZC' : 'Digital products and RZC purchases'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => MarketplaceScreen(api: widget.api, isArabic: ar),
+          )),
+        ),
         ListTile(
           leading: const Icon(Icons.forum_outlined, color: RaizaColors.cyan),
           title: Text(ar ? 'الرسائل' : 'Messages'),
