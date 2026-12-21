@@ -112,7 +112,7 @@ export class PostsService {
     if (!post) throw new NotFoundException('Post not found');
     await this.assertCanViewPost(userId, postId);
     if (dto.parentId) {
-      const parent = await this.prisma.comment.findFirst({ where: { id: dto.parentId, postId }, select: { id: true } });
+      const parent = await this.prisma.comment.findFirst({ where: { id: dto.parentId, postId, status: 'PUBLISHED' }, select: { id: true } });
       if (!parent) throw new BadRequestException('Reply target must belong to the same post');
     }
     return this.prisma.comment.create({
@@ -124,7 +124,7 @@ export class PostsService {
   async listComments(userId: string, postId: string, query: FeedQueryDto) {
     await this.getPost(userId, postId);
     const rows = await this.prisma.comment.findMany({
-      where: { postId, parentId: null },
+      where: { postId, parentId: null, status: 'PUBLISHED' },
       take: (query.limit ?? 20) + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
