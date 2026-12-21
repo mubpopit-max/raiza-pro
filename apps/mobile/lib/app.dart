@@ -2,11 +2,14 @@
 
 import 'package:flutter/material.dart';
 
+import 'core/network/raiza_api_client.dart';
 import 'core/theme/raiza_theme.dart';
 import 'features/shell/raiza_shell.dart';
 
 class RaizaProApp extends StatefulWidget {
-  const RaizaProApp({super.key});
+  const RaizaProApp({this.apiClient, super.key});
+
+  final RaizaApiClient? apiClient;
 
   @override
   State<RaizaProApp> createState() => _RaizaProAppState();
@@ -28,6 +31,7 @@ class _RaizaProAppState extends State<RaizaProApp> {
       locale: _locale,
       supportedLocales: const [Locale('ar'), Locale('en')],
       home: RaizaShell(
+        apiClient: widget.apiClient,
         locale: _locale,
         onLocaleChanged: _setLocale,
       ),
