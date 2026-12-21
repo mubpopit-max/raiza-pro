@@ -9,5 +9,6 @@ import { StorageService } from './storage.service';
   imports: [AuthModule, PrismaModule],
   controllers: [MediaController],
   providers: [MediaService, StorageService],
+  exports: [StorageService],
 })
 export class MediaModule {}
