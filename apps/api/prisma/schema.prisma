@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum AccountRole {
+  USER
+  CREATOR
+  BUSINESS
+  MODERATOR
+  ADMIN
+}
+
+model User {
+  id              String           @id @default(uuid()) @db.Uuid
+  username        String           @unique @db.VarChar(30)
+  email           String           @unique @db.VarChar(254)
+  displayName     String           @db.VarChar(80)
+  passwordHash    String
+  status          UserStatus       @default(PENDING_VERIFICATION)
+  role            AccountRole      @default(USER)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  sessions        RefreshSession[]
+
+  @@index([status, createdAt])
+}
+
+model RefreshSession {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @db.Uuid
+  tokenHash          String    @unique
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  replacedBySessionId String?  @db.Uuid
+  createdAt          DateTime  @default(now())
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
