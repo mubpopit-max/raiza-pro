@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { FollowStatus, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
+import { CommentStatus, FollowStatus, MediaStatus, PostStatus, PostVisibility, ProfileVisibility } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -112,7 +112,7 @@ export class PostsService {
     if (!post) throw new NotFoundException('Post not found');
     await this.assertCanViewPost(userId, postId);
     if (dto.parentId) {
-      const parent = await this.prisma.comment.findFirst({ where: { id: dto.parentId, postId, status: 'PUBLISHED' }, select: { id: true } });
+      const parent = await this.prisma.comment.findFirst({ where: { id: dto.parentId, postId, status: CommentStatus.PUBLISHED }, select: { id: true } });
       if (!parent) throw new BadRequestException('Reply target must belong to the same post');
     }
     return this.prisma.comment.create({
@@ -131,6 +131,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
         replies: {
+          where: { status: CommentStatus.PUBLISHED },
           take: 5,
           orderBy: { createdAt: 'asc' },
           include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
