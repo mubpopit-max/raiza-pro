@@ -125,6 +125,8 @@ model User {
   reportsFiled    Report[] @relation("ReportReporter")
   reportsReviewed Report[] @relation("ReportReviewer")
   moderationActions ModerationLog[]
+  ownedCommunities Community[]
+  communityMemberships CommunityMembership[]
 
   @@index([status, createdAt])
 }
@@ -289,4 +291,52 @@ model ModerationLog {
   report      Report?          @relation(fields: [reportId], references: [id], onDelete: SetNull)
   @@index([targetType, targetId, createdAt])
   @@index([moderatorId, createdAt])
+}
+
+
+enum CommunityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum CommunityMemberStatus {
+  ACTIVE
+  PENDING
+}
+
+enum CommunityMemberRole {
+  OWNER
+  ADMIN
+  MODERATOR
+  MEMBER
+}
+
+model Community {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @db.Uuid
+  name        String   @db.VarChar(80)
+  slug        String   @unique @db.VarChar(90)
+  description String   @default("") @db.VarChar(500)
+  visibility  CommunityVisibility @default(PUBLIC)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members     CommunityMembership[]
+  @@index([visibility, createdAt, id])
+  @@index([ownerId, createdAt])
+}
+
+model CommunityMembership {
+  id          String   @id @default(uuid()) @db.Uuid
+  communityId String   @db.Uuid
+  userId      String   @db.Uuid
+  role        CommunityMemberRole @default(MEMBER)
+  status      CommunityMemberStatus @default(ACTIVE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([communityId, userId])
+  @@index([communityId, status, role, createdAt])
+  @@index([userId, status, createdAt])
 }
