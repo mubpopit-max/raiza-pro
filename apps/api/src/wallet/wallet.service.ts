@@ -49,9 +49,12 @@ export class WalletService {
       return await this.prisma.$transaction(async (tx) => {
         const previous = await tx.walletTransaction.findUnique({
           where: { actorUserId_idempotencyKey: { actorUserId: senderId, idempotencyKey: dto.idempotencyKey } },
-          select: { id: true, asset: true, amount: true, type: true },
+          select: { id: true, asset: true, amount: true, type: true, targetUserId: true },
         });
         if (previous) {
+          if (previous.asset !== WalletAsset.RZC || previous.amount !== amount || previous.targetUserId !== recipient.id) {
+            throw new ConflictException('Idempotency key was already used for another transfer');
+          }
           return { transactionId: previous.id, asset: previous.asset, amount: previous.amount.toString(), alreadyProcessed: true };
         }
 
@@ -70,6 +73,7 @@ export class WalletService {
         const transaction = await tx.walletTransaction.create({
           data: {
             actorUserId: senderId,
+            targetUserId: recipient.id,
             idempotencyKey: dto.idempotencyKey,
             type: WalletTransactionType.TRANSFER,
             asset: WalletAsset.RZC,
@@ -96,9 +100,11 @@ export class WalletService {
       if ((error as { code?: string }).code === 'P2002') {
         const previous = await this.prisma.walletTransaction.findUnique({
           where: { actorUserId_idempotencyKey: { actorUserId: senderId, idempotencyKey: dto.idempotencyKey } },
-          select: { id: true, asset: true, amount: true },
+          select: { id: true, asset: true, amount: true, targetUserId: true },
         });
-        if (previous) return { transactionId: previous.id, asset: previous.asset, amount: previous.amount.toString(), alreadyProcessed: true };
+        if (previous && previous.asset === WalletAsset.RZC && previous.amount === amount && previous.targetUserId === recipient.id) {
+          return { transactionId: previous.id, asset: previous.asset, amount: previous.amount.toString(), alreadyProcessed: true };
+        }
         throw new ConflictException('Wallet transaction could not be completed');
       }
       throw error;
