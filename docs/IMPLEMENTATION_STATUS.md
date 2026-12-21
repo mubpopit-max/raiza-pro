@@ -55,7 +55,16 @@ This file distinguishes code committed to the repository from integrations that 
 - `POST /v1/messaging/conversations/:id/read` updates the member read timestamp.
 - Group creation and direct chat UI are implemented; message attachments, typing/presence, push notifications, message encryption beyond transport/storage protections, call UI/WebRTC media transport, and TURN infrastructure remain unimplemented. Signaling relay alone does not establish a working audio/video call.
 
-## Marketplace API baseline\n\n- `POST /v1/marketplace/items` creates a digital listing from a ready media asset owned by the seller.\n- `GET /v1/marketplace/items` returns active listings with cursor pagination and basic text search.\n- `POST /v1/marketplace/items/:id/purchase` atomically debits buyer RZC, credits seller RZC, writes double-entry ledger records, and creates a paid order with idempotency protection.\n- `GET /v1/marketplace/orders` lists the signed-in user's purchases and sales.\n- `GET /v1/marketplace/orders/:id/download` returns a short-lived signed download URL only to the buyer of a paid order.\n- Marketplace checkout uses internal RZC only. Since no verified RZC funding/payment provider is configured, users cannot currently top up RZC through the app.\n\n## Wallet API baseline
+## Marketplace API baseline
+
+- `POST /v1/marketplace/items` creates a digital listing from a ready media asset owned by the seller.
+- `GET /v1/marketplace/items` returns active listings with cursor pagination and basic text search.
+- `POST /v1/marketplace/items/:id/purchase` atomically debits buyer RZC, credits seller RZC, writes double-entry ledger records, and creates a paid order with idempotency protection.
+- `GET /v1/marketplace/orders` lists the signed-in user's purchases and sales.
+- `GET /v1/marketplace/orders/:id/download` returns a short-lived signed download URL only to the buyer of a paid order.
+- Marketplace checkout uses internal RZC only. Since no verified RZC funding/payment provider is configured, users cannot currently top up RZC through the app.
+
+## Wallet API baseline
 
 - `GET /v1/wallet` returns RZC and RAIZA CASH balances as integer strings, with explicit unit/policy labels.
 - `GET /v1/wallet/transactions` returns paginated ledger entries for the signed-in user.
@@ -70,24 +79,20 @@ This file distinguishes code committed to the repository from integrations that 
 - Images receive WebP previews/thumbnails and dimensions. Videos receive HLS variant playlists/segments and thumbnails, with duration/dimensions extracted. Malware scanning and automated media cleanup remain unimplemented.
 - Local device uploads require S3_PUBLIC_ENDPOINT to be reachable from the phone. The API uses S3_ENDPOINT for internal object operations.
 
-## Not yet complete
+## Remaining work
 
-- Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation.
-- Mobile UI flows still missing: password recovery, camera capture, community member administration, full user-report queue, media editing tools, live updates for messages outside an open chat, and voice/video call UI/media transport. The direct chat UI receives live message events over Socket.IO and uses REST for send/history fallback; real-time delivery has not yet been validated against a deployed server. API client and screens have not been exercised end-to-end against a deployed server.
-- Community discussion posts/feed, event scheduling, invitations, member bans, owner transfer, granular community moderation settings, and comprehensive community tests.
-- Search baseline: authenticated `GET /v1/discover/search?q=...` returns public active accounts, public published posts from public active accounts, and public communities. Private profiles/posts and hidden/removed posts are excluded. This is basic database search, not yet full-text indexing, cursor pagination, ranking or personalized recommendations.
-- Creator Studio baseline: authenticated `GET /v1/creator/studio/overview` returns follower/following counts, published post count, likes, comments, unique daily post views, and recent posts. Revenue remains unmeasured and is not fabricated. Feed views are privacy-checked and deduplicated per viewer/post/UTC day.
-- Wallet baseline: separate `RZC` and `RAIZA_CASH` accounts with integer minor-unit balances, double-entry ledger records, authenticated balance/history endpoints, and idempotent RZC-only user transfers. RAIZA CASH deposits, withdrawals, redemption and settlement are intentionally unavailable until verified payment providers and compliance controls are integrated.
-- Marketplace baseline: sellers can list ready digital media assets with RZC prices; buyers can browse, purchase with RZC through a balanced wallet ledger transaction, view orders, and request a time-limited download URL. Downloads are restricted to the paid buyer. No external payment provider, refunds, dispute workflow, platform commission, reviews, or marketplace analytics are enabled.
-- Age assurance baseline: users can self-declare a 13–17 or 18+ age band without storing full birth dates; posts support ALL_AGES, TEEN_13_PLUS and ADULT_18_PLUS ratings. Feed, discovery, post detail, and media access enforce age bands. Self-declaration does not unlock adult content; ADULT_18_PLUS requires independently VERIFIED status. No external age-verification provider is connected yet.
-- Automated safety triage baseline: text posts and comments are checked for repeated recent content, excessive links and extreme repeated-character patterns. High-scoring items create moderator-review flags; nothing is automatically hidden or deleted by these heuristics. Moderators can review flags and clear or hide the content through a bilingual mobile review screen. This is anti-spam triage, not AI classification of hate, violence, sexual content or misinformation.
-- Admin analytics baseline: `GET /v1/admin/analytics/overview` is ADMIN-only and reports user/content/moderation/media/community/marketplace counts, automated safety flags, internal RZC and RAIZA CASH ledger balances, and age-assurance status totals. The Flutter profile exposes its bilingual dashboard only to ADMIN accounts. Ledger totals are not represented as bank or payment settlements.
-- Messaging baseline: authenticated direct and group conversations, conversation list, paginated message history, send-message and mark-read endpoints. Access is checked against conversation membership; a non-member receives not-found rather than message content. An authenticated Socket.IO gateway validates access JWTs against active refresh sessions, authorizes conversation room joins, broadcasts new messages, and relays bounded WebRTC offer/answer/ICE/end signaling events. The mobile chat screen connects to this socket for incoming updates while retaining REST send/history fallback.
-- Creator Studio editing tools, post scheduling and revenue analytics; live streaming; voice/video call media transport and UI.
-- External payment provider integration, RAIZA CASH creator settlements, membership plan administration, subscription billing/renewals/cancellation and entitlement enforcement; live streaming infrastructure; call media transport/TURN; automated AI content moderation; independent age-verification provider; production deployment and load testing.
-- Independent age-verification provider integration, automated content classification/moderation, appeals, extended audit trails, abuse detection, admin analytics.
-- MFA/passkeys, account export/deletion, accessibility, performance/load testing, security review, backup/restore and observability.
-- End-to-end tests against PostgreSQL and MinIO, including real upload from Android device.
+- Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation, backup/restore and observability.
+- Mobile UI: password recovery, camera capture, community member administration, full user-report queue, media editing tools, live updates outside an open chat, and voice/video call media UI.
+- Communities: discussion posts/feed, events, invitations, member bans, owner transfer and granular community moderation settings.
+- Discovery: production full-text index, ranking, cursor pagination and personalized recommendations.
+- Creator Studio: editing tools, post scheduling and revenue analytics.
+- Wallet/payments: RZC funding/top-up, verified payment provider integration, RAIZA CASH deposits/withdrawals and creator settlements, refunds and compliance controls.
+- Marketplace: payment-provider checkout, refunds, disputes, reviews, platform fee policy and analytics.
+- Memberships: plan administration, subscription billing, renewals, cancellation and entitlement enforcement. Plan prices and payment provider have not been configured.
+- Age assurance: independent verification provider integration. Self-declaration is not high-assurance verification.
+- Moderation: AI classification for hate, violence, sexual content and misinformation; appeals, advanced abuse detection and extended audit trails. Current heuristics only flag likely spam for human review.
+- Live streaming infrastructure and voice/video call media transport, TURN relay and full call UI. The current WebSocket signaling relay does not carry audio/video.
+- MFA/passkeys, account export/deletion, accessibility, performance/load testing, security review and end-to-end tests against PostgreSQL and MinIO, including real uploads from Android devices.
 
 ## Release gate
 
