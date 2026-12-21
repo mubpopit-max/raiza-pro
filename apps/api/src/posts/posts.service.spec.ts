@@ -7,6 +7,7 @@ describe('PostsService', () => {
     post: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     comment: { findFirst: jest.fn(), create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), delete: jest.fn() },
     postReaction: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+    follow: { findMany: jest.fn(), findUnique: jest.fn() },
   };
   const service = new PostsService(prisma as any);
 
@@ -33,6 +34,14 @@ describe('PostsService', () => {
     prisma.post.findUnique.mockResolvedValue({ id: 'post-1', authorId: 'owner' });
     await expect(service.deletePost('stranger', 'post-1')).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.post.update).not.toHaveBeenCalled();
+  });
+
+  it('hides follower-only posts from non-followers', async () => {
+    prisma.post.findFirst
+      .mockResolvedValueOnce({ id: 'post-1', authorId: 'creator', visibility: 'FOLLOWERS', author: { visibility: 'PUBLIC' } })
+      .mockResolvedValueOnce({ authorId: 'creator', visibility: 'FOLLOWERS', author: { visibility: 'PUBLIC' } });
+    prisma.follow.findUnique.mockResolvedValue(null);
+    await expect(service.getPost('stranger', 'post-1')).rejects.toBeInstanceOf(require('@nestjs/common').NotFoundException);
   });
 
   it('creates a text post with default public visibility', async () => {
