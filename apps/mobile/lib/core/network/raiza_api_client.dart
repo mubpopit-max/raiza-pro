@@ -215,6 +215,9 @@ class RaizaApiClient {
   Future<Map<String, dynamic>> updateProfile({required String displayName, required String bio, required String visibility}) =>
       _request('PATCH', '/me', body: {'displayName': displayName, 'bio': bio, 'visibility': visibility});
 
+  Future<Map<String, dynamic>> changePassword({required String currentPassword, required String newPassword}) =>
+      _request('PATCH', '/me/password', body: {'currentPassword': currentPassword, 'newPassword': newPassword});
+
   Future<Map<String, dynamic>> getSessions() => _request('GET', '/me/sessions');
 
   Future<Map<String, dynamic>> revokeSession(String sessionId) => _request('DELETE', '/me/sessions/$sessionId');
