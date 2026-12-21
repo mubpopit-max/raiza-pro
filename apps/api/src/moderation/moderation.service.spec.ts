@@ -30,6 +30,7 @@ describe('ModerationService', () => {
   });
 
   it('atomically claims an open report for one moderator', async () => {
+    prisma.report.findUnique.mockResolvedValue({ id: 'report-1', status: 'OPEN', reviewerId: null });
     prisma.report.updateMany.mockResolvedValue({ count: 1 });
     await expect(service.claim('MODERATOR', 'moderator-1', 'report-1')).resolves.toMatchObject({ status: 'REVIEWING' });
     expect(prisma.report.updateMany).toHaveBeenCalledWith(expect.objectContaining({
