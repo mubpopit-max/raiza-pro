@@ -7,6 +7,7 @@ This file distinguishes code committed to the repository from integrations that 
 ## Implemented foundations
 
 - Flutter mobile workspace and bilingual Arabic/English application shell scaffold.
+- Mobile networking layer using HTTP with access/refresh token persistence in platform secure storage; includes login/register calls, token refresh/retry, feed/search/community requests. Server base URL is supplied at build time via `RAIZA_API_BASE_URL`. This is networking infrastructure, not yet complete mobile screens.
 - NestJS API bootstrap, strict DTO validation, Helmet, CORS allowlist, global throttling.
 - PostgreSQL/Prisma identity schema and migrations.
 - Email verification and password reset token flows; Argon2id password hashing.
@@ -35,7 +36,7 @@ This file distinguishes code committed to the repository from integrations that 
 ## Not yet complete
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation.
-- Mobile UI flows for account verification, password recovery, profile, session management, feed, capture, upload, playback, comments, and reactions.
+- Mobile UI flows for account verification, password recovery, profile, session management, feed, discovery, communities, capture, upload, playback, comments, and reactions. API client has not yet been exercised end-to-end against a deployed server.
 - Community discussion posts/feed, event scheduling, invitations, member bans, owner transfer, granular community moderation settings, and comprehensive community tests.
 - Search baseline: authenticated `GET /v1/discover/search?q=...` returns public active accounts, public published posts from public active accounts, and public communities. Private profiles/posts and hidden/removed posts are excluded. This is basic database search, not yet full-text indexing, cursor pagination, ranking or personalized recommendations.
 - Creator studio and editing pipeline; live streaming; real-time messaging, voice/video calls.
