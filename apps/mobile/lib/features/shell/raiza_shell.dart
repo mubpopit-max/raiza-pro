@@ -765,6 +765,7 @@ class _CreatePostPageState extends State<_CreatePostPage> {
   XFile? _selectedFile;
   String? _selectedKind;
   String? _selectedMime;
+  String _ageRating = 'ALL_AGES';
   final _picker = ImagePicker();
   @override
   void dispose() { _content.dispose(); super.dispose(); }
@@ -791,9 +792,10 @@ class _CreatePostPageState extends State<_CreatePostPage> {
           kind: _selectedKind!,
           mimeType: _selectedMime!,
           content: _content.text.trim(),
+          ageRating: _ageRating,
         );
       } else {
-        await widget.api.createPost(_content.text.trim());
+        await widget.api.createPost(_content.text.trim(), ageRating: _ageRating);
       }
       _content.clear();
       setState(() {
@@ -813,6 +815,17 @@ class _CreatePostPageState extends State<_CreatePostPage> {
       const SizedBox(height: 18),
       TextField(controller: _content, minLines: 6, maxLines: 12, maxLength: 2200, decoration: InputDecoration(hintText: ar ? 'ما الذي تريد مشاركته؟' : 'What would you like to share?', border: const OutlineInputBorder())),
       const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: _ageRating,
+        decoration: InputDecoration(labelText: ar ? 'التصنيف العمري' : 'Age rating', border: const OutlineInputBorder()),
+        items: [
+          DropdownMenuItem(value: 'ALL_AGES', child: Text(ar ? 'مناسب للجميع' : 'All ages')),
+          DropdownMenuItem(value: 'TEEN_13_PLUS', child: Text(ar ? '13 سنة فأكثر' : '13+')),
+          DropdownMenuItem(value: 'ADULT_18_PLUS', child: Text(ar ? '18 سنة فأكثر (يتطلب تحققاً مستقلاً)' : '18+ (independent verification required)')),
+        ],
+        onChanged: _busy ? null : (value) { if (value != null) setState(() => _ageRating = value); },
+      ),
+      const SizedBox(height: 12),
       if (_selectedFile != null)
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -827,7 +840,7 @@ class _CreatePostPageState extends State<_CreatePostPage> {
       const SizedBox(height: 12),
       FilledButton.icon(onPressed: _busy ? null : _publish, icon: const Icon(Icons.publish), label: Text(_busy ? (ar ? 'جارٍ النشر...' : 'Publishing...') : (ar ? 'نشر' : 'Publish'))),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!)),
-      Padding(padding: const EdgeInsets.only(top: 18), child: Text(ar ? 'رفع الصور والفيديوهات إلى التخزين متصل؛ التحويل والضغط والبث التكيفي قيد التطوير.' : 'Image/video upload to object storage is connected; transcoding, compression and adaptive streaming are still in development.', style: Theme.of(context).textTheme.bodySmall)),
+      Padding(padding: const EdgeInsets.only(top: 18), child: Text(ar ? 'رفع الصور والفيديوهات إلى التخزين والمعالجة متصلان. المحتوى المصنف 18+ يتطلب تحققاً مستقلاً من العمر.' : 'Image/video upload and processing are connected. Adult-rated posts require independent age verification.', style: Theme.of(context).textTheme.bodySmall)),
     ]);
   }
 }
