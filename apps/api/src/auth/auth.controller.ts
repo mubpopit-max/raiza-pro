@@ -3,6 +3,8 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenDto } from './dto/token.dto';
+import { EmailDto } from './dto/email.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -11,6 +13,18 @@ export class AuthController {
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  verifyEmail(@Body() dto: TokenDto) {
+    return this.auth.verifyEmail(dto.refreshToken);
+  }
+
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  resendVerification(@Body() dto: EmailDto) {
+    return this.auth.resendVerification(dto.email);
   }
 
   @Post('login')
@@ -23,6 +37,18 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   refresh(@Body() dto: TokenDto) {
     return this.auth.refresh(dto.refreshToken);
+  }
+
+  @Post('request-password-reset')
+  @HttpCode(HttpStatus.OK)
+  requestPasswordReset(@Body() dto: EmailDto) {
+    return this.auth.requestPasswordReset(dto.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto.token, dto.newPassword);
   }
 
   @Post('logout')
