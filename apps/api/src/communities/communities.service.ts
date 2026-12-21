@@ -98,7 +98,7 @@ export class CommunitiesService {
       where: { communityId_userId: { communityId, userId } }, select: { role: true, status: true },
     });
     if (!membership || membership.status !== CommunityMemberStatus.ACTIVE ||
-      ![CommunityMemberRole.OWNER, CommunityMemberRole.ADMIN].includes(membership.role)) {
+      membership.role !== CommunityMemberRole.OWNER && membership.role !== CommunityMemberRole.ADMIN) {
       throw new ForbiddenException('Community administrator permission required');
     }
     return membership.role;
