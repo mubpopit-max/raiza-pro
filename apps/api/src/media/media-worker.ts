@@ -112,8 +112,8 @@ async function probeVideo(input: string) {
         reject(new Error(stderr.slice(-3000) || 'FFmpeg could not inspect the video'));
         return;
       }
-      const dimensions = stderr.match(/Video:.*?(\\d{2,5})x(\\d{2,5})/s);
-      const duration = stderr.match(/Duration: (\\d+):(\\d+):([\\d.]+)/);
+      const dimensions = stderr.match(/Video:.*?(\d{2,5})x(\d{2,5})/s);
+      const duration = stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
       if (!dimensions) {
         reject(new Error('Video has no readable video stream'));
         return;
