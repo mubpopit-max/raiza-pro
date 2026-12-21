@@ -354,7 +354,7 @@ class _FeedPageState extends State<_FeedPage> {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) { return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar); }
         final items = (snapshot.data?['items'] as List<dynamic>? ?? []);
-        if (items.isEmpty) return RefreshIndicator(onRefresh: _reload, child: ListView(children: [const SizedBox(height: 100), Icon(Icons.dynamic_feed_outlined, size: 52, color: RaizaColors.cyan), const SizedBox(height: 16), Center(child: Text(ar ? 'لا توجد منشورات بعد. ابدأ بنشر أول محتوى.' : 'No posts yet. Create the first post.'))]));
+        if (items.isEmpty) return RefreshIndicator(onRefresh: _reload, child: ListView(children: [const SizedBox(height: 100), const Icon(Icons.dynamic_feed_outlined, size: 52, color: RaizaColors.cyan), const SizedBox(height: 16), Center(child: Text(ar ? 'لا توجد منشورات بعد. ابدأ بنشر أول محتوى.' : 'No posts yet. Create the first post.'))]));
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView.separated(
