@@ -12,6 +12,7 @@ import { SocialModule } from './social/social.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { CommunitiesModule } from './communities/communities.module';
 import { DiscoveryModule } from './discovery/discovery.module';
+import { CreatorStudioModule } from './creator-studio/creator-studio.module';
 
 function validateEnvironment(config: Record<string, unknown>) {
   const access = String(config.JWT_ACCESS_SECRET ?? '');
@@ -35,6 +36,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     ModerationModule,
     CommunitiesModule,
     DiscoveryModule,
+    CreatorStudioModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
