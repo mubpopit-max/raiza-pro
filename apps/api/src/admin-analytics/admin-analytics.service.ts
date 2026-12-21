@@ -11,7 +11,7 @@ export class AdminAnalyticsService {
     const [
       totalUsers, activeUsers, suspendedUsers, publishedPosts, hiddenPosts,
       publishedComments, openReports, reviewingReports, processingMedia,
-      failedMediaJobs, communities, activeListings, paidOrders, walletTotals, openSafetyFlags,
+      failedMediaJobs, communities, activeListings, paidOrders, openSafetyFlags, walletTotals,
       ageAssurance,
     ] = await Promise.all([
       this.prisma.user.count(),
