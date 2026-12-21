@@ -93,7 +93,7 @@ export class CommunitiesService {
     return { success: true };
   }
 
-  private async requireManager(userId: string, communityId: string) {
+  private async requireManager(userId: string, communityId: string): Promise<CommunityMemberRole> {
     const membership = await this.prisma.communityMembership.findUnique({
       where: { communityId_userId: { communityId, userId } }, select: { role: true, status: true },
     });
@@ -101,6 +101,7 @@ export class CommunitiesService {
       ![CommunityMemberRole.OWNER, CommunityMemberRole.ADMIN].includes(membership.role)) {
       throw new ForbiddenException('Community administrator permission required');
     }
+    return membership.role;
   }
 
   async listMembers(userId: string, communityId: string, query: CommunityQueryDto) {
@@ -135,12 +136,15 @@ export class CommunitiesService {
   }
 
   async setRole(userId: string, communityId: string, memberId: string, role: 'ADMIN' | 'MODERATOR' | 'MEMBER') {
-    await this.requireManager(userId, communityId);
+    const actorRole = await this.requireManager(userId, communityId);
     const target = await this.prisma.communityMembership.findUnique({
       where: { communityId_userId: { communityId, userId: memberId } }, select: { role: true, status: true },
     });
     if (!target || target.status !== CommunityMemberStatus.ACTIVE) throw new NotFoundException('Active member not found');
     if (target.role === CommunityMemberRole.OWNER) throw new BadRequestException('Owner role cannot be changed here');
+    if (actorRole !== CommunityMemberRole.OWNER && (target.role === CommunityMemberRole.ADMIN || role === 'ADMIN')) {
+      throw new ForbiddenException('Only the community owner can manage administrators');
+    }
     await this.prisma.communityMembership.update({
       where: { communityId_userId: { communityId, userId: memberId } },
       data: { role: role as CommunityMemberRole },
@@ -149,12 +153,15 @@ export class CommunitiesService {
   }
 
   async removeMember(userId: string, communityId: string, memberId: string) {
-    await this.requireManager(userId, communityId);
+    const actorRole = await this.requireManager(userId, communityId);
     const target = await this.prisma.communityMembership.findUnique({
       where: { communityId_userId: { communityId, userId: memberId } }, select: { role: true },
     });
     if (!target) throw new NotFoundException('Member not found');
     if (target.role === CommunityMemberRole.OWNER) throw new BadRequestException('Owner cannot be removed');
+    if (actorRole !== CommunityMemberRole.OWNER && target.role === CommunityMemberRole.ADMIN) {
+      throw new ForbiddenException('Only the community owner can remove administrators');
+    }
     await this.prisma.communityMembership.delete({ where: { communityId_userId: { communityId, userId: memberId } } });
     return { success: true };
   }
