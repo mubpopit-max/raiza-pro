@@ -54,7 +54,7 @@ This file distinguishes code committed to the repository from integrations that 
 
 - `GET /v1/discover/search?q=term&limit=10` searches public accounts, public published posts, and public communities.
 - Private accounts and follower-only/private posts are excluded; post authors must be active public accounts; hidden/removed posts are excluded.
-- The current implementation is bounded basic database search, not a production search index or recommendation engine. Ranking, cursor pagination, personalization, and abuse-aware ranking remain open. Mobile search UI is connected to the basic search endpoint.
+- The current implementation is bounded basic database search, not a production search index or recommendation engine. Ranking, cursor pagination, personalization, and abuse-aware ranking remain open. Mobile search UI is connected to the basic search endpoint; account results now open public profiles and expose follow actions.
 
 ## Mobile media upload baseline
 
@@ -110,10 +110,21 @@ This file distinguishes code committed to the repository from integrations that 
 - Discovery now excludes the signed-in user's own account from people results so the follow action cannot be offered for the current user. The newest API workflow for this adjustment is pending.
 - Remaining social work: block/mute, notification delivery for follow events, full profile post timelines, followers/following list screens, and end-to-end privacy tests across every content surface.
 
+
+## Account recovery and expanded social mobile flows (2026-12-22)
+
+- Added mobile request-password-reset and reset-password API methods using the existing email-token endpoints.
+- Added bilingual recovery UI from the sign-in screen: request a reset token, enter the token, set a new password, then return to sign-in. The backend continues to use a generic request response to avoid revealing whether an email belongs to an account.
+- Added public profile pages from discovery with follow/unfollow state and post/follower/following counts.
+- Added follower and following list screens, plus a private-account follow-request inbox with accept/reject actions.
+- The profile implementation initially failed Flutter analysis due to one redundant local declaration; that was corrected in commit `05651da`, whose Flutter CI passed.
+- The newer password recovery and follower/following list commits are awaiting Flutter CI. The latest API discovery change excluding the signed-in account passed API CI.
+- Password recovery delivery still depends on production SMTP configuration; no production email provider is provisioned here.
+
 ## Remaining work
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation, backup/restore and observability.
-- Mobile UI: password recovery, camera capture, community member administration, media editing tools, live updates outside an open chat, and voice/video call media UI.
+- Mobile UI: camera capture, community member administration, media editing tools, live updates outside an open chat, and voice/video call media UI.
 - Communities: discussion posts/feed, events, invitations, member bans, owner transfer and granular community moderation settings.
 - Discovery: production full-text index, ranking, cursor pagination and personalized recommendations.
 - Creator Studio: editing tools, post scheduling and revenue analytics.
