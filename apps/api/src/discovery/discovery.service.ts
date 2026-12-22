@@ -17,6 +17,7 @@ export class DiscoveryService {
     const [users, posts, communities] = await Promise.all([
       this.prisma.user.findMany({
         where: {
+          id: { not: userId },
           status: UserStatus.ACTIVE,
           visibility: ProfileVisibility.PUBLIC,
           OR: [{ username: contains }, { displayName: contains }],
