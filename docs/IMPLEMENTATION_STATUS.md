@@ -70,6 +70,8 @@ This file distinguishes code committed to the repository from integrations that 
 - `GET /v1/messaging/conversations/:id/messages` returns paginated messages after membership verification.
 - `POST /v1/messaging/conversations/:id/messages` sends a text message only to a conversation member.
 - `POST /v1/messaging/conversations/:id/read` updates the member read timestamp.
+- `PATCH /v1/messaging/conversations/:conversationId/messages/:messageId` edits a non-empty message only when the caller is a conversation member and the original sender; edits update `editedAt`.
+- `DELETE /v1/messaging/conversations/:conversationId/messages/:messageId` soft-deletes only the caller's own message; deleted messages are excluded from conversation previews and message history.
 - Group creation and direct chat UI are implemented; message attachments, typing/presence, push notifications, message encryption beyond transport/storage protections, call UI/WebRTC media transport, and TURN infrastructure remain unimplemented. Signaling relay alone does not establish a working audio/video call.
 
 ## Marketplace API baseline
@@ -126,3 +128,10 @@ Do not generate a release APK until all required product areas are implemented, 
 - Fixed the TypeScript enum-array narrowing error in community post deletion authorization that had caused the previous API CI runs to fail. The new commit still requires CI verification.
 
 - The Flutter community discussion screen now opens a bilingual comments/replies view from each discussion post, supports posting top-level comments and replies, and refreshes the comment list. The mobile API client includes list/create/delete community-comment methods. Mobile CI for the newest UI commit is still running.
+
+## Message editing and deletion (2026-12-22)
+
+- Added authenticated API routes and service operations for editing and soft-deleting a sender's own message.
+- Added Flutter API client methods and a long-press action sheet on the current user's messages for edit/delete, with bilingual labels and confirmation before deletion.
+- API service tests cover successful edits/deletes, attempts to modify another sender's message, non-member access, and whitespace-only edits. Latest test/build workflow must pass before marking this unit verified.
+- Message attachments, delivery/read receipts UI, typing/presence, push notifications, end-to-end encryption, and real WebRTC/TURN calls remain separate release requirements.
