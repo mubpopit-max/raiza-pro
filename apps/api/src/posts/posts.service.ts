@@ -85,6 +85,18 @@ export class PostsService {
       select: { authorId: true, visibility: true, ageRating: true, author: { select: { visibility: true } } },
     });
     if (!post) throw new NotFoundException('Post not found');
+    if (post.authorId !== userId) {
+      const blocked = await this.prisma.userBlock.findFirst({
+        where: {
+          OR: [
+            { blockerId: userId, blockedId: post.authorId },
+            { blockerId: post.authorId, blockedId: userId },
+          ],
+        },
+        select: { id: true },
+      });
+      if (blocked) throw new NotFoundException('Post not found');
+    }
     if (post.ageRating && post.ageRating !== PostAgeRating.ALL_AGES) {
       const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
       const teenEligible = (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) && viewer?.ageAssuranceStatus !== AgeAssuranceStatus.REJECTED;
@@ -108,6 +120,11 @@ export class PostsService {
     const allowedRatings: PostAgeRating[] = [PostAgeRating.ALL_AGES];
     if (viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) allowedRatings.push(PostAgeRating.TEEN_13_PLUS);
     if (viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED) allowedRatings.push(PostAgeRating.ADULT_18_PLUS);
+    const blocks = await this.prisma.userBlock.findMany({
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      select: { blockerId: true, blockedId: true },
+    });
+    const blockedUserIds = blocks.map((block) => block.blockerId === userId ? block.blockedId : block.blockerId);
     const follows = await this.prisma.follow.findMany({
       where: { followerId: userId, status: FollowStatus.ACCEPTED },
       select: { followingId: true },
@@ -116,6 +133,7 @@ export class PostsService {
     const rows = await this.prisma.post.findMany({
       where: {
         status: PostStatus.PUBLISHED,
+        authorId: { notIn: blockedUserIds },
         ageRating: { in: allowedRatings },
         OR: [
           { authorId: userId },
