@@ -80,6 +80,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           ],
           onChanged: _saving ? null : (value) { if (value != null) setState(() => _visibility = value); },
         ),
+        const SizedBox(height: 8),
+        ListTile(
+          leading: const Icon(Icons.block, color: RaizaColors.cyan),
+          title: Text(ar ? 'الحسابات المحظورة' : 'Blocked accounts'),
+          subtitle: Text(ar ? 'عرض الحسابات التي حظرتها وإلغاء الحظر' : 'Review and unblock accounts'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => BlockedAccountsScreen(api: widget.api, isArabic: ar),
+          )),
+        ),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: Colors.redAccent))),
         const SizedBox(height: 20),
         FilledButton(onPressed: _saving ? null : _save, child: _saving ? const CircularProgressIndicator() : Text(ar ? 'حفظ التغييرات' : 'Save changes')),
@@ -211,6 +221,82 @@ class _PasswordChangeScreenState extends State<PasswordChangeScreen> {
         const SizedBox(height: 20),
         FilledButton(onPressed: _busy ? null : _save, child: _busy ? const CircularProgressIndicator() : Text(ar ? 'تحديث كلمة المرور' : 'Update password')),
       ]),
+    );
+  }
+}
+
+
+class BlockedAccountsScreen extends StatefulWidget {
+  const BlockedAccountsScreen({required this.api, required this.isArabic, super.key});
+  final RaizaApiClient api;
+  final bool isArabic;
+
+  @override
+  State<BlockedAccountsScreen> createState() => _BlockedAccountsScreenState();
+}
+
+class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
+  late Future<Map<String, dynamic>> _blocked;
+  final Set<String> _busy = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _blocked = widget.api.getBlockedUsers();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _blocked = widget.api.getBlockedUsers());
+    await _blocked;
+  }
+
+  Future<void> _unblock(String id) async {
+    setState(() => _busy.add(id));
+    try {
+      await widget.api.unblockUser(id);
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'الحسابات المحظورة' : 'Blocked accounts')),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _blocked,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
+          final rows = snapshot.data?['items'] as List<dynamic>? ?? [];
+          if (rows.isEmpty) return Center(child: Text(ar ? 'لا توجد حسابات محظورة.' : 'No blocked accounts.'));
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.separated(
+              itemCount: rows.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final row = Map<String, dynamic>.from(rows[index] as Map);
+                final user = Map<String, dynamic>.from(row['user'] as Map? ?? {});
+                final id = user['id']?.toString() ?? '';
+                return ListTile(
+                  leading: CircleAvatar(child: Text((user['displayName'] ?? user['username'] ?? '?').toString().characters.first.toUpperCase())),
+                  title: Text((user['displayName'] ?? user['username'] ?? '').toString()),
+                  subtitle: Text('@${user['username'] ?? ''}'),
+                  trailing: TextButton(
+                    onPressed: id.isEmpty || _busy.contains(id) ? null : () => _unblock(id),
+                    child: _busy.contains(id) ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(ar ? 'إلغاء الحظر' : 'Unblock'),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 }
