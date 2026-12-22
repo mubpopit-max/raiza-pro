@@ -1359,6 +1359,15 @@ class _ProfilePageState extends State<_ProfilePage> {
             )),
           ),
         ListTile(
+          leading: const Icon(Icons.person_add_alt_1_outlined, color: RaizaColors.cyan),
+          title: Text(ar ? 'طلبات المتابعة' : 'Follow requests'),
+          subtitle: Text(ar ? 'قبول أو رفض طلبات الحساب الخاص' : 'Accept or reject private-account follow requests'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => _FollowRequestsPage(api: widget.api, isArabic: ar),
+          )),
+        ),
+        ListTile(
           leading: const Icon(Icons.edit_outlined, color: RaizaColors.cyan),
           title: Text(ar ? 'تعديل الملف الشخصي' : 'Edit profile'),
           subtitle: Text(ar ? 'الاسم والنبذة والخصوصية' : 'Name, bio and privacy'),
@@ -1452,4 +1461,88 @@ class _ErrorPanel extends StatelessWidget {
     const SizedBox(height: 16),
     OutlinedButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
   ])));
+}
+
+
+class _FollowRequestsPage extends StatefulWidget {
+  const _FollowRequestsPage({required this.api, required this.isArabic});
+  final RaizaApiClient api;
+  final bool isArabic;
+
+  @override
+  State<_FollowRequestsPage> createState() => _FollowRequestsPageState();
+}
+
+class _FollowRequestsPageState extends State<_FollowRequestsPage> {
+  late Future<Map<String, dynamic>> _requests;
+  final Set<String> _busy = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _requests = widget.api.getFollowRequests();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _requests = widget.api.getFollowRequests());
+    await _requests;
+  }
+
+  Future<void> _respond(String id, bool accept) async {
+    setState(() => _busy.add(id));
+    try {
+      await widget.api.respondToFollowRequest(id, accept: accept);
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'طلبات المتابعة' : 'Follow requests'), actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh))]),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _requests,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(snapshot.error.toString())));
+          final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+          if (items.isEmpty) return Center(child: Text(ar ? 'لا توجد طلبات متابعة معلّقة.' : 'No pending follow requests.'));
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final item = Map<String, dynamic>.from(items[index] as Map);
+                final user = Map<String, dynamic>.from(item['follower'] as Map? ?? {});
+                final id = user['id'].toString();
+                return Card(
+                  color: RaizaColors.surface,
+                  child: ListTile(
+                    title: Text((user['displayName'] ?? user['username'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('@${user['username'] ?? ''}'),
+                    trailing: _busy.contains(id)
+                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Wrap(
+                          spacing: 0,
+                          children: [
+                            IconButton(tooltip: ar ? 'قبول' : 'Accept', onPressed: () => _respond(id, true), icon: const Icon(Icons.check_circle_outline, color: RaizaColors.cyan)),
+                            IconButton(tooltip: ar ? 'رفض' : 'Reject', onPressed: () => _respond(id, false), icon: const Icon(Icons.close_rounded)),
+                          ],
+                        ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
