@@ -125,6 +125,25 @@ export class CommunitiesService {
     return { items, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
   }
 
+  async listJoinRequests(userId: string, communityId: string, query: CommunityQueryDto) {
+    await this.requireManager(userId, communityId);
+    const rows = await this.prisma.communityMembership.findMany({
+      where: { communityId, status: CommunityMemberStatus.PENDING },
+      take: query.limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        userId: true,
+        createdAt: true,
+        user: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+      },
+    });
+    const more = rows.length > query.limit;
+    const items = more ? rows.slice(0, query.limit) : rows;
+    return { items, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
+  }
+
   async approve(userId: string, communityId: string, memberId: string) {
     await this.requireManager(userId, communityId);
     const result = await this.prisma.communityMembership.updateMany({
