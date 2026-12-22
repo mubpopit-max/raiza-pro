@@ -318,6 +318,12 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> getFollowStatus(String userId) => _request('GET', '/users/$userId/follow-status');
 
+  Future<Map<String, dynamic>> getFollowers(String userId, {int limit = 20, String? cursor}) =>
+      _request('GET', '/users/$userId/followers', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> getFollowing(String userId, {int limit = 20, String? cursor}) =>
+      _request('GET', '/users/$userId/following', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
   Future<Map<String, dynamic>> getFollowRequests({int limit = 20, String? cursor}) =>
       _request('GET', '/me/follow-requests', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
 
