@@ -10,10 +10,11 @@ describe('PostsService', () => {
     postView: { create: jest.fn() },
     contentSafetyFlag: { create: jest.fn() },
     follow: { findMany: jest.fn(), findUnique: jest.fn() },
+    userBlock: { findFirst: jest.fn(), findMany: jest.fn() },
   };
   const service = new PostsService(prisma as any);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { jest.clearAllMocks(); prisma.userBlock.findFirst.mockResolvedValue(null); prisma.userBlock.findMany.mockResolvedValue([]); });
 
   it('rejects an empty post', async () => {
     await expect(service.createPost('user-1', {})).rejects.toBeInstanceOf(BadRequestException);
@@ -36,6 +37,14 @@ describe('PostsService', () => {
     prisma.post.findUnique.mockResolvedValue({ id: 'post-1', authorId: 'owner' });
     await expect(service.deletePost('stranger', 'post-1')).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.post.update).not.toHaveBeenCalled();
+  });
+
+  it('hides a post when either account has blocked the other', async () => {
+    prisma.post.findFirst
+      .mockResolvedValueOnce({ id: 'post-1', authorId: 'creator', visibility: 'PUBLIC', author: { visibility: 'PUBLIC' } })
+      .mockResolvedValueOnce({ authorId: 'creator', visibility: 'PUBLIC', author: { visibility: 'PUBLIC' } });
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-id' });
+    await expect(service.getPost('viewer', 'post-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('hides follower-only posts from non-followers', async () => {
