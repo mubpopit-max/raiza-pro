@@ -108,7 +108,8 @@ This file distinguishes code committed to the repository from integrations that 
 - Connected discovery results to the follow graph: public profiles can be opened, followed/unfollowed, and show follower/following/post counts. Added follow request listing and accept/reject controls for private profiles.
 - Follow/profile mobile changes are committed; the newest public-profile CI run is still pending. Follow request and follow-action commits have passed Flutter CI.
 - Discovery now excludes the signed-in user's own account from people results so the follow action cannot be offered for the current user. The newest API workflow for this adjustment is pending.
-- Remaining social work: block/mute, notification delivery for follow events, full profile post timelines, followers/following list screens, and end-to-end privacy tests across every content surface.
+- Added persistent account blocking with an indexed PostgreSQL relation and migration. Blocking removes follow relationships in both directions; blocked relationships prevent profile discovery and new follows. Added authenticated block/unblock/list endpoints, bilingual discovery action, and blocked-account management in profile settings. API and Flutter CI are being verified for this change.
+- Remaining social work: enforce blocks across every content surface (feed, comments, messaging, communities and media URLs), mute controls, notification delivery for follow events, full profile post timelines, and end-to-end privacy tests across every content surface.
 
 
 ## Account recovery and expanded social mobile flows (2026-12-22)
