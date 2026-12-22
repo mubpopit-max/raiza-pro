@@ -1829,3 +1829,187 @@ class _ConnectionsPageState extends State<_ConnectionsPage> {
     );
   }
 }
+
+
+class _CommunityManagementPage extends StatefulWidget {
+  const _CommunityManagementPage({required this.api, required this.community, required this.isArabic});
+  final RaizaApiClient api;
+  final Map<String, dynamic> community;
+  final bool isArabic;
+
+  @override
+  State<_CommunityManagementPage> createState() => _CommunityManagementPageState();
+}
+
+class _CommunityManagementPageState extends State<_CommunityManagementPage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late Future<Map<String, dynamic>> _members;
+  late Future<Map<String, dynamic>> _requests;
+  final Set<String> _busy = {};
+
+  String get _communityId => widget.community['id'].toString();
+  String get _actorRole => ((widget.community['membership'] as Map?)?['role'] ?? '').toString();
+
+  @override
+  void initState() {
+    super.initState();
+    _members = widget.api.getCommunityMembers(_communityId);
+    _requests = widget.api.getCommunityJoinRequests(_communityId);
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _members = widget.api.getCommunityMembers(_communityId);
+      _requests = widget.api.getCommunityJoinRequests(_communityId);
+    });
+    await Future.wait([_members, _requests]);
+  }
+
+  Future<void> _approve(String memberId) async {
+    setState(() => _busy.add(memberId));
+    try {
+      await widget.api.approveCommunityJoinRequest(_communityId, memberId);
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy.remove(memberId));
+    }
+  }
+
+  Future<void> _manageMember(String memberId, String role) async {
+    if (role == 'REMOVE') {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(widget.isArabic ? 'إزالة العضو؟' : 'Remove member?'),
+          content: Text(widget.isArabic ? 'سيُزال هذا الحساب من المجتمع.' : 'This account will be removed from the community.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(widget.isArabic ? 'إلغاء' : 'Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(widget.isArabic ? 'إزالة' : 'Remove')),
+          ],
+        ),
+      );
+      if (accepted != true) return;
+    }
+    setState(() => _busy.add(memberId));
+    try {
+      if (role == 'REMOVE') {
+        await widget.api.removeCommunityMember(_communityId, memberId);
+      } else {
+        await widget.api.setCommunityMemberRole(_communityId, memberId, role);
+      }
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy.remove(memberId));
+    }
+  }
+
+  Widget _buildRequests(bool ar) => FutureBuilder<Map<String, dynamic>>(
+    future: _requests,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(snapshot.error.toString())));
+      final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+      if (items.isEmpty) return Center(child: Text(ar ? 'لا توجد طلبات انضمام معلّقة.' : 'No pending join requests.'));
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final row = Map<String, dynamic>.from(items[index] as Map);
+            final user = Map<String, dynamic>.from(row['user'] as Map? ?? {});
+            final id = user['id'].toString();
+            return Card(
+              color: RaizaColors.surface,
+              child: ListTile(
+                title: Text((user['displayName'] ?? user['username'] ?? '').toString()),
+                subtitle: Text('@${user['username'] ?? ''}'),
+                trailing: _busy.contains(id)
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                  : IconButton(tooltip: ar ? 'قبول الطلب' : 'Approve request', icon: const Icon(Icons.check_circle_outline, color: RaizaColors.cyan), onPressed: () => _approve(id)),
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+
+  Widget _buildMembers(bool ar) => FutureBuilder<Map<String, dynamic>>(
+    future: _members,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(snapshot.error.toString())));
+      final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+      if (items.isEmpty) return Center(child: Text(ar ? 'لا يوجد أعضاء.' : 'No members.'));
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final row = Map<String, dynamic>.from(items[index] as Map);
+            final user = Map<String, dynamic>.from(row['user'] as Map? ?? {});
+            final id = user['id'].toString();
+            final role = (row['role'] ?? 'MEMBER').toString();
+            final isOwner = role == 'OWNER';
+            return Card(
+              color: RaizaColors.surface,
+              child: ListTile(
+                title: Text((user['displayName'] ?? user['username'] ?? '').toString()),
+                subtitle: Text('@${user['username'] ?? ''} · $role'),
+                trailing: isOwner || _busy.contains(id)
+                  ? null
+                  : PopupMenuButton<String>(
+                      tooltip: ar ? 'إدارة العضو' : 'Manage member',
+                      onSelected: (value) => _manageMember(id, value),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'MEMBER', child: Text(ar ? 'تعيين عضواً' : 'Set as member')),
+                        PopupMenuItem(value: 'MODERATOR', child: Text(ar ? 'تعيين مشرفاً' : 'Set as moderator')),
+                        if (_actorRole == 'OWNER') PopupMenuItem(value: 'ADMIN', child: Text(ar ? 'تعيين مديراً' : 'Set as admin')),
+                        PopupMenuItem(value: 'REMOVE', child: Text(ar ? 'إزالة من المجتمع' : 'Remove from community')),
+                      ],
+                    ),
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(ar ? 'إدارة المجتمع' : 'Community management'),
+          bottom: TabBar(
+            controller: _tabs,
+            tabs: [
+              Tab(text: ar ? 'طلبات الانضمام' : 'Join requests'),
+              Tab(text: ar ? 'الأعضاء' : 'Members'),
+            ],
+          ),
+          actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh))],
+        ),
+        body: TabBarView(
+          controller: _tabs,
+          children: [_buildRequests(ar), _buildMembers(ar)],
+        ),
+      ),
+    );
+  }
+}
