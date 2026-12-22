@@ -5,7 +5,7 @@ import { CommunitiesService } from './communities.service';
 describe('CommunitiesService discussions', () => {
   const prisma = {
     community: { findUnique: jest.fn() },
-    communityMembership: { findUnique: jest.fn() },
+    communityMembership: { findUnique: jest.fn(), findMany: jest.fn() },
     communityPost: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
     communityComment: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
   };
@@ -14,6 +14,31 @@ describe('CommunitiesService discussions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     service = new CommunitiesService(prisma as never);
+  });
+
+  it('returns pending join requests to community managers with cursor pagination', async () => {
+    prisma.communityMembership.findUnique.mockResolvedValue({ role: 'OWNER', status: CommunityMemberStatus.ACTIVE });
+    prisma.communityMembership.findMany.mockResolvedValue([
+      { id: 'request-2', userId: 'user-2', user: { id: 'user-2', username: 'two' } },
+      { id: 'request-1', userId: 'user-1', user: { id: 'user-1', username: 'one' } },
+      { id: 'request-0', userId: 'user-0', user: { id: 'user-0', username: 'zero' } },
+    ]);
+
+    const result = await service.listJoinRequests('owner-1', 'community-1', { limit: 2 } as never);
+
+    expect(result.items).toHaveLength(2);
+    expect(result.nextCursor).toBe('request-1');
+    expect(prisma.communityMembership.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { communityId: 'community-1', status: CommunityMemberStatus.PENDING },
+      take: 3,
+    }));
+  });
+
+  it('denies pending join request access to ordinary members', async () => {
+    prisma.communityMembership.findUnique.mockResolvedValue({ role: 'MEMBER', status: CommunityMemberStatus.ACTIVE });
+    await expect(service.listJoinRequests('member-1', 'community-1', { limit: 20 } as never))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.communityMembership.findMany).not.toHaveBeenCalled();
   });
 
   it('allows an active member to publish a discussion post', async () => {
