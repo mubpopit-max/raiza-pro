@@ -7,7 +7,63 @@ import { FeedQueryDto } from '../posts/dto/feed-query.dto';
 export class SocialService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async isBlocked(viewerId: string, targetId: string) {
+    const relation = await this.prisma.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: viewerId, blockedId: targetId },
+          { blockerId: targetId, blockedId: viewerId },
+        ],
+      },
+      select: { id: true },
+    });
+    return Boolean(relation);
+  }
+
+  async blockUser(viewerId: string, targetId: string) {
+    if (viewerId === targetId) throw new BadRequestException('You cannot block your own account');
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
+    if (!target) throw new NotFoundException('Account not found');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.userBlock.upsert({
+        where: { blockerId_blockedId: { blockerId: viewerId, blockedId: targetId } },
+        create: { blockerId: viewerId, blockedId: targetId },
+        update: {},
+      });
+      await tx.follow.deleteMany({
+        where: {
+          OR: [
+            { followerId: viewerId, followingId: targetId },
+            { followerId: targetId, followingId: viewerId },
+          ],
+        },
+      });
+    });
+    return { success: true, blocked: true };
+  }
+
+  async unblockUser(viewerId: string, targetId: string) {
+    const result = await this.prisma.userBlock.deleteMany({
+      where: { blockerId: viewerId, blockedId: targetId },
+    });
+    return { success: true, unblocked: result.count > 0 };
+  }
+
+  async listBlockedUsers(viewerId: string, query: FeedQueryDto) {
+    const rows = await this.prisma.userBlock.findMany({
+      where: { blockerId: viewerId },
+      take: (query.limit ?? 20) + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: { blocked: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+    const hasMore = rows.length > (query.limit ?? 20);
+    const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
+    return { items: items.map(({ blocked, ...block }) => ({ ...block, user: blocked })), nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
+  }
+
   private async isAcceptedFollower(viewerId: string, targetId: string) {
+    if (await this.isBlocked(viewerId, targetId)) return false;
     if (viewerId === targetId) return true;
     const relation = await this.prisma.follow.findUnique({
       where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
@@ -18,6 +74,7 @@ export class SocialService {
 
   async follow(viewerId: string, targetId: string) {
     if (viewerId === targetId) throw new BadRequestException('You cannot follow your own account');
+    if (await this.isBlocked(viewerId, targetId)) throw new BadRequestException('This connection is unavailable');
     const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, visibility: true } });
     if (!target) throw new NotFoundException('Account not found');
     const existing = await this.prisma.follow.findUnique({
@@ -65,7 +122,7 @@ export class SocialService {
         _count: { select: { followers: { where: { status: FollowStatus.ACCEPTED } }, following: { where: { status: FollowStatus.ACCEPTED } }, posts: true } },
       },
     });
-    if (!profile) throw new NotFoundException('Account not found');
+    if (!profile || await this.isBlocked(viewerId, targetId)) throw new NotFoundException('Account not found');
     if (profile.visibility !== ProfileVisibility.PUBLIC && !(await this.isAcceptedFollower(viewerId, targetId))) {
       throw new NotFoundException('Account not found');
     }
@@ -74,7 +131,7 @@ export class SocialService {
 
   async listConnections(viewerId: string, targetId: string, direction: 'followers' | 'following', query: FeedQueryDto) {
     const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, visibility: true } });
-    if (!target) throw new NotFoundException('Account not found');
+    if (!target || await this.isBlocked(viewerId, targetId)) throw new NotFoundException('Account not found');
     if (target.visibility !== ProfileVisibility.PUBLIC && !(await this.isAcceptedFollower(viewerId, targetId))) {
       throw new NotFoundException('Account not found');
     }
