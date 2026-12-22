@@ -994,9 +994,17 @@ class _CommunitiesPageState extends State<_CommunitiesPage> {
               title: Text((item['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${item['description'] ?? ''}\n$count ${ar ? 'عضو' : 'members'}'),
               isThreeLine: true,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => _CommunityDiscussionPage(api: widget.api, community: item, isArabic: ar),
-              )),
+              onTap: () async {
+                try {
+                  final details = await widget.api.getCommunityDetails(item['id'].toString());
+                  if (!context.mounted) return;
+                  await Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => _CommunityDiscussionPage(api: widget.api, community: details, isArabic: ar),
+                  ));
+                } catch (error) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+                }
+              },
               trailing: IconButton(icon: const Icon(Icons.group_add_outlined, color: RaizaColors.cyan), onPressed: () async {
                 try { final result = await widget.api.joinCommunity(item['id'].toString()); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['status'] == 'PENDING' ? (ar ? 'أُرسل طلب الانضمام.' : 'Join request sent.') : (ar ? 'تم الانضمام.' : 'Joined.')))); await _reload(); }
                 catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
@@ -1062,7 +1070,19 @@ class _CommunityDiscussionPageState extends State<_CommunityDiscussionPage> {
     return Directionality(
       textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: Text((widget.community['name'] ?? '').toString())),
+        appBar: AppBar(
+          title: Text((widget.community['name'] ?? '').toString()),
+          actions: [
+            if (['OWNER', 'ADMIN'].contains((widget.community['membership'] as Map?)?['role']))
+              IconButton(
+                tooltip: ar ? 'إدارة المجتمع' : 'Manage community',
+                icon: const Icon(Icons.manage_accounts_outlined),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => _CommunityManagementPage(api: widget.api, community: widget.community, isArabic: ar),
+                )),
+              ),
+          ],
+        ),
         body: Column(children: [
           Padding(
             padding: const EdgeInsets.all(12),
