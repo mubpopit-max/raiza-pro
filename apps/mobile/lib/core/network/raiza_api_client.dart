@@ -246,6 +246,15 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getModerationReports({String status = 'OPEN', int limit = 30, String? cursor}) =>
+      _request('GET', '/moderation/reports', query: {'status': status, 'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> claimModerationReport(String reportId) =>
+      _request('POST', '/moderation/reports/$reportId/claim');
+
+  Future<Map<String, dynamic>> decideModerationReport(String reportId, String action, {String? note}) =>
+      _request('POST', '/moderation/reports/$reportId/decision', body: {'action': action, if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+
   Future<Map<String, dynamic>> getAutomatedModerationFlags() => _request('GET', '/moderation/automated-flags');
 
   Future<Map<String, dynamic>> decideAutomatedModerationFlag(String flagId, String action, {String? note}) =>
