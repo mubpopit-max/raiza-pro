@@ -355,6 +355,51 @@ class _FeedPageState extends State<_FeedPage> {
   @override
   void initState() { super.initState(); _feed = widget.api.getFeed(); }
   Future<void> _reload() async { setState(() => _feed = widget.api.getFeed()); await _feed; }
+  Future<void> _reportPost(String postId) async {
+    final ar = widget.isArabic;
+    const reasons = <String, String>{
+      'SPAM': 'Spam',
+      'HARASSMENT': 'Harassment',
+      'HATE_SPEECH': 'Hate speech',
+      'VIOLENCE': 'Violence',
+      'SEXUAL_CONTENT': 'Sexual content',
+      'CHILD_SAFETY': 'Child safety',
+      'MISINFORMATION': 'Misinformation',
+      'OTHER': 'Other',
+    };
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(ar ? 'الإبلاغ عن المنشور' : 'Report post'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: reasons.entries.map((entry) => ListTile(
+            dense: true,
+            title: Text(ar ? ({
+              'SPAM': 'رسائل مزعجة أو احتيال',
+              'HARASSMENT': 'مضايقة أو تنمر',
+              'HATE_SPEECH': 'خطاب كراهية',
+              'VIOLENCE': 'عنف',
+              'SEXUAL_CONTENT': 'محتوى جنسي',
+              'CHILD_SAFETY': 'سلامة الأطفال',
+              'MISINFORMATION': 'معلومات مضللة',
+              'OTHER': 'سبب آخر',
+            }[entry.key] ?? entry.value) : entry.value),
+            onTap: () => Navigator.pop(dialogContext, entry.key),
+          )).toList(),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ar ? 'إلغاء' : 'Cancel'))],
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await widget.api.reportContent(targetType: 'POST', targetId: postId, reason: reason);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? 'تم إرسال البلاغ للمراجعة.' : 'Report submitted for review.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
@@ -408,6 +453,11 @@ class _FeedPageState extends State<_FeedPage> {
                         onPressed: () async { try { await widget.api.toggleLike(post['id'].toString()); await _reload(); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); } },
                         icon: const Icon(Icons.favorite_border),
                         label: Text(ar ? 'إعجاب' : 'Like'),
+                      ),
+                      IconButton(
+                        tooltip: ar ? 'الإبلاغ' : 'Report',
+                        onPressed: () => _reportPost(postId),
+                        icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan),
                       ),
                     ]),
                   ]),
