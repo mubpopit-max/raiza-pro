@@ -1706,8 +1706,8 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _ProfileCount(value: counts['posts'] ?? 0, label: ar ? 'منشور' : 'Posts'),
-                    _ProfileCount(value: counts['followers'] ?? 0, label: ar ? 'متابعون' : 'Followers'),
-                    _ProfileCount(value: counts['following'] ?? 0, label: ar ? 'يتابع' : 'Following'),
+                    _ProfileCount(value: counts['followers'] ?? 0, label: ar ? 'متابعون' : 'Followers', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ConnectionsPage(api: widget.api, userId: widget.userId, followers: true, isArabic: ar)))),
+                    _ProfileCount(value: counts['following'] ?? 0, label: ar ? 'يتابع' : 'Following', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ConnectionsPage(api: widget.api, userId: widget.userId, followers: false, isArabic: ar)))),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -1730,12 +1730,82 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
 }
 
 class _ProfileCount extends StatelessWidget {
-  const _ProfileCount({required this.value, required this.label});
+  const _ProfileCount({required this.value, required this.label, this.onTap});
   final Object value;
   final String label;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Column(children: [
-    Text(value.toString(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: RaizaColors.cyan)),
-    Text(label, style: Theme.of(context).textTheme.bodySmall),
-  ]);
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(children: [
+        Text(value.toString(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: RaizaColors.cyan)),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    ),
+  );
+}
+
+class _ConnectionsPage extends StatefulWidget {
+  const _ConnectionsPage({required this.api, required this.userId, required this.followers, required this.isArabic});
+  final RaizaApiClient api;
+  final String userId;
+  final bool followers;
+  final bool isArabic;
+
+  @override
+  State<_ConnectionsPage> createState() => _ConnectionsPageState();
+}
+
+class _ConnectionsPageState extends State<_ConnectionsPage> {
+  late Future<Map<String, dynamic>> _connections;
+
+  @override
+  void initState() {
+    super.initState();
+    _connections = _load();
+  }
+
+  Future<Map<String, dynamic>> _load() => widget.followers
+    ? widget.api.getFollowers(widget.userId)
+    : widget.api.getFollowing(widget.userId);
+
+  Future<void> _reload() async {
+    setState(() => _connections = _load());
+    await _connections;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.followers ? (ar ? 'المتابعون' : 'Followers') : (ar ? 'يتابع' : 'Following'))),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _connections,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(snapshot.error.toString())));
+          final items = snapshot.data?['items'] as List<dynamic>? ?? [];
+          if (items.isEmpty) return Center(child: Text(ar ? 'القائمة فارغة.' : 'This list is empty.'));
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = Map<String, dynamic>.from(items[index] as Map);
+                final user = Map<String, dynamic>.from(item['user'] as Map? ?? {});
+                return ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                  title: Text((user['displayName'] ?? '').toString()),
+                  subtitle: Text('@${user['username'] ?? ''}'),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
