@@ -503,6 +503,46 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     await _comments;
   }
 
+  Future<void> _reportComment(String commentId) async {
+    final ar = widget.isArabic;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(ar ? 'الإبلاغ عن التعليق' : 'Report comment'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final item in const <(String, String)>[
+            ('SPAM', 'Spam'), ('HARASSMENT', 'Harassment'),
+            ('HATE_SPEECH', 'Hate speech'), ('VIOLENCE', 'Violence'),
+            ('SEXUAL_CONTENT', 'Sexual content'), ('CHILD_SAFETY', 'Child safety'),
+            ('MISINFORMATION', 'Misinformation'), ('OTHER', 'Other'),
+          ])
+            ListTile(
+              dense: true,
+              title: Text(ar ? ({
+                'SPAM': 'رسائل مزعجة أو احتيال',
+                'HARASSMENT': 'مضايقة أو تنمر',
+                'HATE_SPEECH': 'خطاب كراهية',
+                'VIOLENCE': 'عنف',
+                'SEXUAL_CONTENT': 'محتوى جنسي',
+                'CHILD_SAFETY': 'سلامة الأطفال',
+                'MISINFORMATION': 'معلومات مضللة',
+                'OTHER': 'سبب آخر',
+              }[item.$1] ?? item.$2) : item.$2),
+              onTap: () => Navigator.pop(dialogContext, item.$1),
+            ),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ar ? 'إلغاء' : 'Cancel'))],
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await widget.api.reportContent(targetType: 'COMMENT', targetId: commentId, reason: reason);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? 'تم إرسال البلاغ للمراجعة.' : 'Report submitted for review.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _send() async {
     final value = _controller.text.trim();
     if (value.isEmpty) return;
@@ -549,6 +589,11 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                         contentPadding: EdgeInsets.zero,
                         title: Text((author['displayName'] ?? author['username'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text((item['content'] ?? '').toString()),
+                        trailing: IconButton(
+                          tooltip: ar ? 'الإبلاغ عن التعليق' : 'Report comment',
+                          icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan),
+                          onPressed: () => _reportComment(item['id'].toString()),
+                        ),
                       ),
                       ...replies.map((raw) {
                         final reply = Map<String, dynamic>.from(raw as Map);
