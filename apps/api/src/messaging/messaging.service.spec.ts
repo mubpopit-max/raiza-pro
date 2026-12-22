@@ -6,6 +6,7 @@ describe('MessagingService', () => {
     user: { findFirst: jest.fn(), findMany: jest.fn() },
     conversation: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     conversationMember: { findUnique: jest.fn(), update: jest.fn() },
+    userBlock: { findFirst: jest.fn() },
     message: { findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -13,12 +14,20 @@ describe('MessagingService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.userBlock.findFirst.mockResolvedValue(null);
     service = new MessagingService(prisma as never);
   });
 
   it('rejects a direct conversation with oneself', async () => {
     prisma.user.findFirst.mockResolvedValue({ id: 'user-1' });
     await expect(service.createDirect('user-1', { username: 'person' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.conversation.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects direct conversations across a blocked relationship', async () => {
+    prisma.user.findFirst.mockResolvedValue({ id: 'user-2' });
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' });
+    await expect(service.createDirect('user-1', { username: 'person' })).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.conversation.create).not.toHaveBeenCalled();
   });
 
@@ -49,6 +58,16 @@ describe('MessagingService', () => {
     prisma.conversationMember.findUnique.mockResolvedValue(null);
     await expect(service.listMessages('stranger', 'conversation-1', { limit: 20 }))
       .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.message.findMany).not.toHaveBeenCalled();
+  });
+
+  it('hides an existing direct conversation after either member blocks the other', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({
+      id: 'member-1',
+      conversation: { type: 'DIRECT', members: [{ userId: 'user-1' }, { userId: 'user-2' }] },
+    });
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' });
+    await expect(service.listMessages('user-1', 'conversation-1', { limit: 20 })).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.message.findMany).not.toHaveBeenCalled();
   });
 
