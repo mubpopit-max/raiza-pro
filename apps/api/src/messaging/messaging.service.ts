@@ -13,9 +13,27 @@ export class MessagingService {
   async assertMember(userId: string, conversationId: string) {
     const member = await this.prisma.conversationMember.findUnique({
       where: { conversationId_userId: { conversationId, userId } },
-      select: { id: true, role: true, lastReadAt: true },
+      select: {
+        id: true, role: true, lastReadAt: true,
+        conversation: { select: { type: true, members: { select: { userId: true } } } },
+      },
     });
     if (!member) throw new NotFoundException('Conversation not found');
+    if (member.conversation?.type === ConversationType.DIRECT) {
+      const other = member.conversation.members.find((entry) => entry.userId !== userId);
+      if (other) {
+        const blocked = await this.prisma.userBlock.findFirst({
+          where: {
+            OR: [
+              { blockerId: userId, blockedId: other.userId },
+              { blockerId: other.userId, blockedId: userId },
+            ],
+          },
+          select: { id: true },
+        });
+        if (blocked) throw new NotFoundException('Conversation not found');
+      }
+    }
     return member;
   }
 
@@ -26,6 +44,16 @@ export class MessagingService {
     });
     if (!other) throw new NotFoundException('Account not found');
     if (userId === other.id) throw new BadRequestException('Cannot create a direct conversation with yourself');
+    const blocked = await this.prisma.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: other.id },
+          { blockerId: other.id, blockedId: userId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (blocked) throw new NotFoundException('Account not found');
     const directKey = [userId, other.id].sort().join(':');
     const existing = await this.prisma.conversation.findUnique({
       where: { directKey },
