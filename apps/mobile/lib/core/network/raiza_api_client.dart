@@ -342,6 +342,23 @@ class RaizaApiClient {
     return _request('GET', '/discover/search', query: {'q': term, 'limit': '$limit'});
   }
 
+  Future<Map<String, dynamic>> getCommunityDetails(String communityId) => _request('GET', '/communities/$communityId');
+
+  Future<Map<String, dynamic>> getCommunityMembers(String communityId, {int limit = 30, String? cursor}) =>
+      _request('GET', '/communities/$communityId/members', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> getCommunityJoinRequests(String communityId, {int limit = 30, String? cursor}) =>
+      _request('GET', '/communities/$communityId/requests', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> approveCommunityJoinRequest(String communityId, String memberId) =>
+      _request('POST', '/communities/$communityId/members/$memberId/approve');
+
+  Future<Map<String, dynamic>> setCommunityMemberRole(String communityId, String memberId, String role) =>
+      _request('POST', '/communities/$communityId/members/$memberId/role', body: {'role': role});
+
+  Future<Map<String, dynamic>> removeCommunityMember(String communityId, String memberId) =>
+      _request('DELETE', '/communities/$communityId/members/$memberId');
+
   Future<Map<String, dynamic>> listCommunities({int limit = 20, String? cursor}) {
     return _request('GET', '/communities', query: {
       'limit': '$limit',
