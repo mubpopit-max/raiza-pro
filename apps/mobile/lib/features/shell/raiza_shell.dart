@@ -871,6 +871,30 @@ class _ResultSection extends StatelessWidget {
     }
   }
 
+  Future<void> _blockUser(BuildContext context, String userId) async {
+    if (api == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isArabic ? 'حظر الحساب؟' : 'Block account?'),
+        content: Text(isArabic
+          ? 'سيُمنع هذا الحساب من الوصول إلى ملفك، وستُزال علاقة المتابعة المتبادلة.'
+          : 'This account will no longer be able to access your profile, and both follow relationships will be removed.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(isArabic ? 'حظر' : 'Block')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await api!.blockUser(userId);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic ? 'تم حظر الحساب.' : 'Account blocked.')));
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _reportUser(BuildContext context, String userId) async {
     final reason = await showDialog<String>(
       context: context,
@@ -935,6 +959,11 @@ class _ResultSection extends StatelessWidget {
                   tooltip: isArabic ? 'الإبلاغ عن الحساب' : 'Report account',
                   icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan),
                   onPressed: () => _reportUser(context, v['id'] as String),
+                ),
+                IconButton(
+                  tooltip: isArabic ? 'حظر الحساب' : 'Block account',
+                  icon: const Icon(Icons.block, color: RaizaColors.cyan),
+                  onPressed: () => _blockUser(context, v['id'] as String),
                 ),
               ],
             )
