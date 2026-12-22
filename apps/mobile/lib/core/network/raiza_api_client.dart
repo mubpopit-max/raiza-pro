@@ -67,6 +67,12 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> getProfile() => _request('GET', '/me');
 
+  Future<Map<String, dynamic>> requestPasswordReset(String email) =>
+      _request('POST', '/auth/request-password-reset', body: {'email': email}, authenticated: false);
+
+  Future<Map<String, dynamic>> resetPassword({required String token, required String newPassword}) =>
+      _request('POST', '/auth/reset-password', body: {'token': token, 'newPassword': newPassword}, authenticated: false);
+
   Future<Map<String, dynamic>> verifyEmail(String token) => _request('POST', '/auth/verify-email', body: {'token': token}, authenticated: false);
 
   Future<Map<String, dynamic>> resendVerification(String email) => _request('POST', '/auth/resend-verification', body: {'email': email}, authenticated: false);
