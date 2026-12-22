@@ -31,7 +31,7 @@ This file distinguishes code committed to the repository from integrations that 
 - `POST /v1/communities/:communityId/members/:memberId/approve` approves a private join request.
 - `POST /v1/communities/:communityId/members/:memberId/role` assigns ADMIN/MODERATOR/MEMBER with owner/admin boundaries.
 - `DELETE /v1/communities/:communityId/members/:memberId` removes a member with owner protection.
-- Mobile community baseline includes listing public/accessible communities, creating a community, and sending a join request or joining a public group. Private join approvals, member management and community discussions are not yet exposed in the mobile UI.
+- Mobile community baseline includes listing public/accessible communities, creating a community, sending a join request or joining a public group, and (for owners/admins) reviewing private join requests, approving members, viewing members, assigning roles, and removing members. Private join approvals and member management are now exposed through a manager-only mobile screen; discussion posts and threaded comments are also connected.
 
 ## Community discussions mobile integration (2026-12-22)
 
@@ -118,13 +118,13 @@ This file distinguishes code committed to the repository from integrations that 
 - Added public profile pages from discovery with follow/unfollow state and post/follower/following counts.
 - Added follower and following list screens, plus a private-account follow-request inbox with accept/reject actions.
 - The profile implementation initially failed Flutter analysis due to one redundant local declaration; that was corrected in commit `05651da`, whose Flutter CI passed.
-- The newer password recovery and follower/following list commits are awaiting Flutter CI. The latest API discovery change excluding the signed-in account passed API CI.
+- Flutter CI passed for password recovery and follower/following list screens. The latest community administration mobile screen is still undergoing Flutter CI. The latest API discovery change excluding the signed-in account passed API CI.
 - Password recovery delivery still depends on production SMTP configuration; no production email provider is provisioned here.
 
 ## Remaining work
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation, backup/restore and observability.
-- Mobile UI: camera capture, community member administration, media editing tools, live updates outside an open chat, and voice/video call media UI.
+- Mobile UI: camera capture, media editing tools, live updates outside an open chat, and voice/video call media UI.
 - Communities: discussion posts/feed, events, invitations, member bans, owner transfer and granular community moderation settings.
 - Discovery: production full-text index, ranking, cursor pagination and personalized recommendations.
 - Creator Studio: editing tools, post scheduling and revenue analytics.
