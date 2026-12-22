@@ -118,7 +118,7 @@ This file distinguishes code committed to the repository from integrations that 
 - Added public profile pages from discovery with follow/unfollow state and post/follower/following counts.
 - Added follower and following list screens, plus a private-account follow-request inbox with accept/reject actions.
 - The profile implementation initially failed Flutter analysis due to one redundant local declaration; that was corrected in commit `05651da`, whose Flutter CI passed.
-- Flutter CI passed for password recovery and follower/following list screens. The latest community administration mobile screen is still undergoing Flutter CI. The latest API discovery change excluding the signed-in account passed API CI.
+- Flutter CI passed for password recovery and follower/following list screens. The community administration mobile screen passed Flutter CI for commit `75bcf03`. The latest API discovery change excluding the signed-in account passed API CI.
 - Password recovery delivery still depends on production SMTP configuration; no production email provider is provisioned here.
 
 ## Remaining work
