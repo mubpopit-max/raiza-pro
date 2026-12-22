@@ -94,4 +94,26 @@ describe('MessagingService', () => {
       .resolves.toMatchObject({ id: 'message-1', content: 'Hello' });
     expect(prisma.conversationMember.findUnique).toHaveBeenCalled();
   });
+
+  it('rejects whitespace-only message edits', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    await expect(service.editMessage('user-1', 'conversation-1', 'message-1', { content: '   ' }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.message.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not allow deleting another member message', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.deleteMessage('user-2', 'conversation-1', 'message-1'))
+      .rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rejects message edits from non-members before touching the message', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue(null);
+    await expect(service.editMessage('stranger', 'conversation-1', 'message-1', { content: 'No access' }))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.message.updateMany).not.toHaveBeenCalled();
+  });
+
 });
