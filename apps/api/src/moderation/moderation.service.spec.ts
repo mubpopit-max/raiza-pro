@@ -25,6 +25,37 @@ describe('ModerationService', () => {
     await expect(service.createReport('same-id', { targetType: 'USER', targetId: 'same-id', reason: 'OTHER' })).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('creates a report for a published comment with normalized details', async () => {
+    prisma.comment.findUnique.mockResolvedValue({ authorId: 'author-1', status: 'PUBLISHED' });
+    prisma.report.create.mockResolvedValue({ id: 'report-1', targetType: 'COMMENT', targetId: 'comment-1', reason: 'SPAM', status: 'OPEN' });
+    await expect(service.createReport('reporter-1', {
+      targetType: 'COMMENT', targetId: 'comment-1', reason: 'SPAM', details: '  repeated spam  ',
+    })).resolves.toMatchObject({ id: 'report-1', status: 'OPEN' });
+    expect(prisma.report.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ reporterId: 'reporter-1', targetId: 'comment-1', details: 'repeated spam' }),
+    }));
+  });
+
+  it('rejects reports for comments that are not published', async () => {
+    prisma.comment.findUnique.mockResolvedValue({ authorId: 'author-1', status: 'HIDDEN' });
+    await expect(service.createReport('reporter-1', {
+      targetType: 'COMMENT', targetId: 'comment-1', reason: 'SPAM',
+    })).rejects.toMatchObject({ status: 404 });
+    expect(prisma.report.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a report for an existing account but rejects a missing account', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce({ id: 'target-1' });
+    prisma.report.create.mockResolvedValueOnce({ id: 'report-2', targetType: 'USER', targetId: 'target-1', status: 'OPEN' });
+    await expect(service.createReport('reporter-1', {
+      targetType: 'USER', targetId: 'target-1', reason: 'HARASSMENT',
+    })).resolves.toMatchObject({ id: 'report-2' });
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+    await expect(service.createReport('reporter-1', {
+      targetType: 'USER', targetId: 'missing-user', reason: 'OTHER',
+    })).rejects.toMatchObject({ status: 404 });
+  });
+
   it('does not let ordinary users access the moderation queue', async () => {
     await expect(service.listQueue('USER', { limit: 20 })).rejects.toBeInstanceOf(ForbiddenException);
   });
