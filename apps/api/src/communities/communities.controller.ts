@@ -77,6 +77,11 @@ export class CommunitiesController {
     return this.communities.listMembers(req.user.sub, id, query);
   }
 
+  @Get(':communityId/requests')
+  joinRequests(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Query() query: CommunityQueryDto) {
+    return this.communities.listJoinRequests(req.user.sub, id, query);
+  }
+
   @Post(':communityId/members/:memberId/approve')
   approve(@Req() req: AuthenticatedRequest, @Param('communityId', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {
     return this.communities.approve(req.user.sub, id, memberId);
