@@ -167,6 +167,7 @@ class _LoginPanelState extends State<_LoginPanel> {
   bool _busy = false;
   bool _registerMode = false;
   bool _verifyMode = false;
+  bool _resetMode = false;
   String? _error;
   String? _notice;
 
@@ -182,6 +183,10 @@ class _LoginPanelState extends State<_LoginPanel> {
   }
 
   Future<void> _submit() async {
+    if (_resetMode) {
+      await _resetPassword();
+      return;
+    }
     if (_verifyMode) {
       await _verifyEmail();
       return;
@@ -202,6 +207,63 @@ class _LoginPanelState extends State<_LoginPanel> {
       setState(() => _error = error.message);
     } finally {
       if (mounted) { setState(() => _busy = false); }
+    }
+  }
+
+  Future<void> _requestPasswordReset() async {
+    final emailController = TextEditingController(text: _email.text.trim());
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(widget.isArabic ? 'استعادة كلمة المرور' : 'Password recovery'),
+        content: TextField(
+          controller: emailController,
+          keyboardType: TextInputType.emailAddress,
+          decoration: InputDecoration(labelText: widget.isArabic ? 'البريد الإلكتروني' : 'Email'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(widget.isArabic ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, emailController.text.trim()), child: Text(widget.isArabic ? 'إرسال الرمز' : 'Send reset token')),
+        ],
+      ),
+    );
+    emailController.dispose();
+    if (email == null || email.isEmpty || !mounted) return;
+    setState(() { _busy = true; _error = null; _notice = null; });
+    try {
+      final result = await widget.api.requestPasswordReset(email);
+      _email.text = email;
+      setState(() {
+        _resetMode = true;
+        _registerMode = false;
+        _verifyMode = false;
+        _notice = (result['message'] ?? (widget.isArabic ? 'إذا كان الحساب موجوداً فستصل تعليمات الاستعادة.' : 'If the account exists, recovery instructions will be sent.')).toString();
+      });
+    } on RaizaApiException catch (error) {
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    if (_verificationToken.text.trim().isEmpty || _password.text.length < 8) {
+      setState(() => _error = widget.isArabic ? 'أدخل رمز الاستعادة وكلمة مرور من 8 أحرف على الأقل.' : 'Enter the reset token and a password of at least 8 characters.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      final result = await widget.api.resetPassword(token: _verificationToken.text.trim(), newPassword: _password.text);
+      setState(() {
+        _resetMode = false;
+        _verificationToken.clear();
+        _password.clear();
+        _notice = (result['message'] ?? (widget.isArabic ? 'تم تغيير كلمة المرور. سجل الدخول الآن.' : 'Password changed. Sign in now.')).toString();
+      });
+    } on RaizaApiException catch (error) {
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -288,7 +350,9 @@ class _LoginPanelState extends State<_LoginPanel> {
                   const SizedBox(height: 16),
                   Text(ar ? 'أبعد من التواصل' : 'Beyond Connection', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 28),
-                  if (_registerMode) ...[
+                  if (_resetMode) ...[
+                    TextField(controller: _verificationToken, decoration: InputDecoration(labelText: ar ? 'رمز استعادة كلمة المرور' : 'Password reset token', border: const OutlineInputBorder())),
+                  ] else if (_registerMode) ...[
                     TextField(controller: _displayName, decoration: InputDecoration(labelText: ar ? 'الاسم الظاهر' : 'Display name', border: const OutlineInputBorder())),
                     const SizedBox(height: 12),
                     TextField(controller: _username, decoration: InputDecoration(labelText: ar ? 'اسم المستخدم' : 'Username', border: const OutlineInputBorder())),
@@ -302,7 +366,7 @@ class _LoginPanelState extends State<_LoginPanel> {
                     TextField(controller: _identifier, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني أو اسم المستخدم' : 'Email or username', border: const OutlineInputBorder())),
                   const SizedBox(height: 14),
                   if (!_verifyMode)
-                    TextField(controller: _password, obscureText: true, onSubmitted: (_) => _submit(), decoration: InputDecoration(labelText: ar ? 'كلمة المرور' : 'Password', border: const OutlineInputBorder())),
+                    TextField(controller: _password, obscureText: true, onSubmitted: (_) => _submit(), decoration: InputDecoration(labelText: _resetMode ? (ar ? 'كلمة المرور الجديدة' : 'New password') : (ar ? 'كلمة المرور' : 'Password'), border: const OutlineInputBorder())),
                   if (_notice != null) ...[
                     const SizedBox(height: 12),
                     Text(_notice!, style: const TextStyle(color: RaizaColors.cyan)),
@@ -312,12 +376,23 @@ class _LoginPanelState extends State<_LoginPanel> {
                     Text(_error!, style: const TextStyle(color: Colors.redAccent)),
                   ],
                   const SizedBox(height: 20),
-                  FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_verifyMode ? (ar ? 'تحقق من البريد' : 'Verify email') : _registerMode ? (ar ? 'إنشاء الحساب' : 'Create account') : (ar ? 'تسجيل الدخول' : 'Sign in'))),
+                  FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_resetMode ? (ar ? 'تغيير كلمة المرور' : 'Reset password') : _verifyMode ? (ar ? 'تحقق من البريد' : 'Verify email') : _registerMode ? (ar ? 'إنشاء الحساب' : 'Create account') : (ar ? 'تسجيل الدخول' : 'Sign in'))),
                   if (_verifyMode) TextButton(onPressed: _busy ? null : _resendVerification, child: Text(ar ? 'إعادة إرسال رابط التحقق' : 'Resend verification email')),
+                  if (!_registerMode && !_verifyMode && !_resetMode)
+                    TextButton(
+                      onPressed: _busy ? null : _requestPasswordReset,
+                      child: Text(ar ? 'نسيت كلمة المرور؟' : 'Forgot password?'),
+                    ),
+                  if (_resetMode)
+                    TextButton(
+                      onPressed: _busy ? null : () => setState(() { _resetMode = false; _verificationToken.clear(); _password.clear(); }),
+                      child: Text(ar ? 'العودة لتسجيل الدخول' : 'Back to sign in'),
+                    ),
                   TextButton(
                     onPressed: _busy ? null : () => setState(() {
                       _registerMode = !_registerMode;
                       _verifyMode = false;
+                      _resetMode = false;
                       _error = null;
                       _notice = null;
                     }),
