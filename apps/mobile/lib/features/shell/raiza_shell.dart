@@ -841,6 +841,11 @@ class _ResultSection extends StatelessWidget {
       return ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text((v['displayName'] ?? v['name'] ?? v['content'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+        onTap: reportUsers && v['id'] is String && api != null
+          ? () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => _PublicProfilePage(api: api!, userId: v['id'] as String, isArabic: isArabic),
+            ))
+          : null,
         subtitle: Text(label(v), maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: reportUsers && v['id'] is String
           ? Wrap(
@@ -1545,4 +1550,119 @@ class _FollowRequestsPageState extends State<_FollowRequestsPage> {
       ),
     );
   }
+}
+
+
+class _PublicProfilePage extends StatefulWidget {
+  const _PublicProfilePage({required this.api, required this.userId, required this.isArabic});
+  final RaizaApiClient api;
+  final String userId;
+  final bool isArabic;
+
+  @override
+  State<_PublicProfilePage> createState() => _PublicProfilePageState();
+}
+
+class _PublicProfilePageState extends State<_PublicProfilePage> {
+  late Future<List<Map<String, dynamic>>> _data;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final results = await Future.wait([
+      widget.api.getUserProfile(widget.userId),
+      widget.api.getFollowStatus(widget.userId),
+    ]);
+    return results;
+  }
+
+  Future<void> _reload() async {
+    setState(() => _data = _load());
+    await _data;
+  }
+
+  Future<void> _toggleFollow(String status) async {
+    setState(() => _busy = true);
+    try {
+      if (status == 'ACCEPTED' || status == 'PENDING') {
+        await widget.api.unfollowUser(widget.userId);
+      } else {
+        await widget.api.followUser(widget.userId);
+      }
+      await _reload();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        appBar: AppBar(title: Text(ar ? 'الملف الشخصي' : 'Profile')),
+        body: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _data,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(snapshot.error.toString())));
+            final user = snapshot.data![0];
+            final follow = snapshot.data![1];
+            final status = (follow['status'] ?? 'NONE').toString();
+            final counts = Map<String, dynamic>.from(user['_count'] as Map? ?? {});
+            final isSelf = false;
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const CircleAvatar(radius: 42, backgroundColor: RaizaColors.surface, child: Icon(Icons.person, size: 42, color: RaizaColors.cyan)),
+                const SizedBox(height: 14),
+                Text((user['displayName'] ?? '').toString(), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                if ((user['bio'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(user['bio'].toString(), textAlign: TextAlign.center)),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _ProfileCount(value: counts['posts'] ?? 0, label: ar ? 'منشور' : 'Posts'),
+                    _ProfileCount(value: counts['followers'] ?? 0, label: ar ? 'متابعون' : 'Followers'),
+                    _ProfileCount(value: counts['following'] ?? 0, label: ar ? 'يتابع' : 'Following'),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                if (!isSelf)
+                  FilledButton.icon(
+                    onPressed: _busy ? null : () => _toggleFollow(status),
+                    icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(status == 'ACCEPTED' ? Icons.person_remove_outlined : status == 'PENDING' ? Icons.hourglass_top_rounded : Icons.person_add_alt_1),
+                    label: Text(status == 'ACCEPTED'
+                      ? (ar ? 'إلغاء المتابعة' : 'Unfollow')
+                      : status == 'PENDING'
+                        ? (ar ? 'إلغاء طلب المتابعة' : 'Cancel request')
+                        : (ar ? 'متابعة' : 'Follow')),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileCount extends StatelessWidget {
+  const _ProfileCount({required this.value, required this.label});
+  final Object value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Text(value.toString(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: RaizaColors.cyan)),
+    Text(label, style: Theme.of(context).textTheme.bodySmall),
+  ]);
 }
