@@ -781,6 +781,21 @@ class _ResultSection extends StatelessWidget {
   final bool isArabic;
   final bool reportUsers;
 
+  Future<void> _followUser(BuildContext context, String userId) async {
+    if (api == null) return;
+    try {
+      final result = await api!.followUser(userId);
+      final pending = result['status'] == 'PENDING';
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic
+          ? (pending ? 'أُرسل طلب المتابعة.' : 'أصبحت تتابع هذا الحساب.')
+          : (pending ? 'Follow request sent.' : 'You are now following this account.'))));
+      }
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _reportUser(BuildContext context, String userId) async {
     final reason = await showDialog<String>(
       context: context,
@@ -828,7 +843,21 @@ class _ResultSection extends StatelessWidget {
         title: Text((v['displayName'] ?? v['name'] ?? v['content'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(label(v), maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: reportUsers && v['id'] is String
-          ? IconButton(tooltip: isArabic ? 'الإبلاغ عن الحساب' : 'Report account', icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan), onPressed: () => _reportUser(context, v['id'] as String))
+          ? Wrap(
+              spacing: 0,
+              children: [
+                IconButton(
+                  tooltip: isArabic ? 'متابعة الحساب' : 'Follow account',
+                  icon: const Icon(Icons.person_add_alt_1_outlined, color: RaizaColors.cyan),
+                  onPressed: () => _followUser(context, v['id'] as String),
+                ),
+                IconButton(
+                  tooltip: isArabic ? 'الإبلاغ عن الحساب' : 'Report account',
+                  icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan),
+                  onPressed: () => _reportUser(context, v['id'] as String),
+                ),
+              ],
+            )
           : null,
       );
     }),
