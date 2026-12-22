@@ -310,6 +310,22 @@ class RaizaApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getUserProfile(String userId) => _request('GET', '/users/$userId');
+
+  Future<Map<String, dynamic>> followUser(String userId) => _request('POST', '/users/$userId/follow');
+
+  Future<Map<String, dynamic>> unfollowUser(String userId) => _request('DELETE', '/users/$userId/follow');
+
+  Future<Map<String, dynamic>> getFollowStatus(String userId) => _request('GET', '/users/$userId/follow-status');
+
+  Future<Map<String, dynamic>> getFollowRequests({int limit = 20, String? cursor}) =>
+      _request('GET', '/me/follow-requests', query: {'limit': '$limit', if (cursor != null) 'cursor': cursor});
+
+  Future<Map<String, dynamic>> respondToFollowRequest(String followerId, {required bool accept}) =>
+      accept
+        ? _request('POST', '/me/follow-requests/$followerId/accept')
+        : _request('DELETE', '/me/follow-requests/$followerId');
+
   Future<Map<String, dynamic>> search(String term, {int limit = 10}) {
     return _request('GET', '/discover/search', query: {'q': term, 'limit': '$limit'});
   }
