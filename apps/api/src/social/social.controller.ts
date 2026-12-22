@@ -10,6 +10,21 @@ type AuthenticatedRequest = { user: { sub: string } };
 export class SocialController {
   constructor(private readonly social: SocialService) {}
 
+  @Post('users/:userId/block')
+  blockUser(@Req() req: AuthenticatedRequest, @Param('userId', ParseUUIDPipe) userId: string) {
+    return this.social.blockUser(req.user.sub, userId);
+  }
+
+  @Delete('users/:userId/block')
+  unblockUser(@Req() req: AuthenticatedRequest, @Param('userId', ParseUUIDPipe) userId: string) {
+    return this.social.unblockUser(req.user.sub, userId);
+  }
+
+  @Get('me/blocks')
+  listBlockedUsers(@Req() req: AuthenticatedRequest, @Query() query: FeedQueryDto) {
+    return this.social.listBlockedUsers(req.user.sub, query);
+  }
+
   @Get('users/:userId')
   getProfile(@Req() req: AuthenticatedRequest, @Param('userId', ParseUUIDPipe) userId: string) {
     return this.social.getProfile(req.user.sub, userId);
