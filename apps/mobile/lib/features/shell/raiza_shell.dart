@@ -764,7 +764,7 @@ class _DiscoveryPageState extends State<_DiscoveryPage> {
       if (_busy) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
       if (_error != null) Text(_error!, style: const TextStyle(color: Colors.redAccent)),
       if (results != null) ...[
-        _ResultSection(title: ar ? 'الحسابات' : 'People', values: results['users'] as List<dynamic>? ?? [], label: (v) => '@${v['username']}'),
+        _ResultSection(title: ar ? 'الحسابات' : 'People', values: results['users'] as List<dynamic>? ?? [], label: (v) => '@${v['username']}', api: widget.api, isArabic: ar, reportUsers: true),
         _ResultSection(title: ar ? 'المنشورات' : 'Posts', values: results['posts'] as List<dynamic>? ?? [], label: (v) => (v['content'] ?? '').toString()),
         _ResultSection(title: ar ? 'المجتمعات' : 'Communities', values: results['communities'] as List<dynamic>? ?? [], label: (v) => (v['description'] ?? '').toString()),
       ],
@@ -773,16 +773,65 @@ class _DiscoveryPageState extends State<_DiscoveryPage> {
 }
 
 class _ResultSection extends StatelessWidget {
-  const _ResultSection({required this.title, required this.values, required this.label});
+  const _ResultSection({required this.title, required this.values, required this.label, this.api, this.isArabic = false, this.reportUsers = false});
   final String title;
   final List<dynamic> values;
   final String Function(Map<String, dynamic>) label;
+  final RaizaApiClient? api;
+  final bool isArabic;
+  final bool reportUsers;
+
+  Future<void> _reportUser(BuildContext context, String userId) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isArabic ? 'الإبلاغ عن الحساب' : 'Report account'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final item in const <(String, String)>[
+            ('SPAM', 'Spam'), ('HARASSMENT', 'Harassment'),
+            ('HATE_SPEECH', 'Hate speech'), ('VIOLENCE', 'Violence'),
+            ('SEXUAL_CONTENT', 'Sexual content'), ('CHILD_SAFETY', 'Child safety'),
+            ('MISINFORMATION', 'Misinformation'), ('OTHER', 'Other'),
+          ])
+            ListTile(
+              dense: true,
+              title: Text(isArabic ? ({
+                'SPAM': 'رسائل مزعجة أو احتيال', 'HARASSMENT': 'مضايقة أو تنمر',
+                'HATE_SPEECH': 'خطاب كراهية', 'VIOLENCE': 'عنف',
+                'SEXUAL_CONTENT': 'محتوى جنسي', 'CHILD_SAFETY': 'سلامة الأطفال',
+                'MISINFORMATION': 'معلومات مضللة', 'OTHER': 'سبب آخر',
+              }[item.$1] ?? item.$2) : item.$2),
+              onTap: () => Navigator.pop(dialogContext, item.$1),
+            ),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(isArabic ? 'إلغاء' : 'Cancel'))],
+      ),
+    );
+    if (reason == null || api == null || !context.mounted) return;
+    try {
+      await api!.reportContent(targetType: 'USER', targetId: userId, reason: reason);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic ? 'تم إرسال البلاغ للمراجعة.' : 'Report submitted for review.')));
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const SizedBox(height: 18),
     Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
     if (values.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('—', style: Theme.of(context).textTheme.bodySmall)),
-    ...values.map((raw) { final v = Map<String, dynamic>.from(raw as Map); return ListTile(contentPadding: EdgeInsets.zero, title: Text((v['displayName'] ?? v['name'] ?? v['content'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: Text(label(v), maxLines: 2, overflow: TextOverflow.ellipsis)); }),
+    ...values.map((raw) {
+      final v = Map<String, dynamic>.from(raw as Map);
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text((v['displayName'] ?? v['name'] ?? v['content'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(label(v), maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: reportUsers && v['id'] is String
+          ? IconButton(tooltip: isArabic ? 'الإبلاغ عن الحساب' : 'Report account', icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan), onPressed: () => _reportUser(context, v['id'] as String))
+          : null,
+      );
+    }),
   ]);
 }
 
