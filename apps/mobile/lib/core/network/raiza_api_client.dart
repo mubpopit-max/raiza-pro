@@ -204,6 +204,14 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> toggleLike(String postId) => _request('POST', '/posts/$postId/like');
 
+  Future<Map<String, dynamic>> reportContent({required String targetType, required String targetId, required String reason, String? details}) =>
+      _request('POST', '/reports', body: {
+        'targetType': targetType,
+        'targetId': targetId,
+        'reason': reason,
+        if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+      });
+
   Future<Map<String, dynamic>> joinCommunity(String communityId) => _request('POST', '/communities/$communityId/join');
 
   Future<Map<String, dynamic>> getCommunityPosts(String communityId, {int limit = 20, String? cursor}) =>
