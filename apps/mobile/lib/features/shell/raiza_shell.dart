@@ -1618,7 +1618,6 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
             final follow = snapshot.data![1];
             final status = (follow['status'] ?? 'NONE').toString();
             final counts = Map<String, dynamic>.from(user['_count'] as Map? ?? {});
-            final isSelf = false;
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -1637,8 +1636,7 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                if (!isSelf)
-                  FilledButton.icon(
+                FilledButton.icon(
                     onPressed: _busy ? null : () => _toggleFollow(status),
                     icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(status == 'ACCEPTED' ? Icons.person_remove_outlined : status == 'PENDING' ? Icons.hourglass_top_rounded : Icons.person_add_alt_1),
                     label: Text(status == 'ACCEPTED'
