@@ -15,7 +15,7 @@ This file distinguishes code committed to the repository from integrations that 
 - Access JWTs, refresh-token rotation, server-side session revocation, account-status checks.
 - Profile read/update, password change, session listing and revocation APIs.
 - Post data model and authenticated API for text/media posts, feed pagination, comments/replies, likes, and owner-authorized deletion.
-- Follow graph with public-account follows, private-account follow requests and acceptance/rejection, follower/following lists, and privacy-aware profile access.
+- Follow graph with public-account follows, private-account follow requests and acceptance/rejection, follower/following lists, and privacy-aware profile access. Mobile discovery now exposes follow/unfollow and private follow-request management; profile and request screens are undergoing the newest CI verification.
 - Community backend foundation: public/private communities, unique slugs, owner membership, public join and private join requests, member listing, leave, request approval, member role assignment, and member removal. Owner-only control over administrator promotion/removal is enforced. Community API is authenticated and cursor-paginated.
 - Feed, post, and signed-media read endpoints enforce accepted-follower access for follower-only posts and restricted-profile content.
 - S3-compatible object storage adapter using MinIO locally; short-lived presigned uploads, object size/content-type/signature verification, and access-controlled signed read URLs.
@@ -98,10 +98,22 @@ This file distinguishes code committed to the repository from integrations that 
 - Images receive WebP previews/thumbnails and dimensions. Videos receive HLS variant playlists/segments and thumbnails, with duration/dimensions extracted. Malware scanning and automated media cleanup remain unimplemented.
 - Local device uploads require S3_PUBLIC_ENDPOINT to be reachable from the phone. The API uses S3_ENDPOINT for internal object operations.
 
+
+## Social graph and safety mobile integration (2026-12-22)
+
+- Added bilingual report actions to the mobile feed for posts, comment sheets for comments, and discovery account results for user accounts.
+- Added a moderator report queue screen linked from the moderation area. Moderators/admins can claim a report and select a target-compatible action (hide/remove/restore post, hide/remove comment, suspend account, or dismiss report).
+- Added unit coverage for published-comment report creation, hidden-comment rejection, existing-account reports, and missing-account rejection. API CI passed for commit `f8e8ce9`.
+- Flutter CI passed for the report entry points and moderation queue UI through commit `3f2d511`.
+- Connected discovery results to the follow graph: public profiles can be opened, followed/unfollowed, and show follower/following/post counts. Added follow request listing and accept/reject controls for private profiles.
+- Follow/profile mobile changes are committed; the newest public-profile CI run is still pending. Follow request and follow-action commits have passed Flutter CI.
+- Discovery now excludes the signed-in user's own account from people results so the follow action cannot be offered for the current user. The newest API workflow for this adjustment is pending.
+- Remaining social work: block/mute, notification delivery for follow events, full profile post timelines, followers/following list screens, and end-to-end privacy tests across every content surface.
+
 ## Remaining work
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation, backup/restore and observability.
-- Mobile UI: password recovery, camera capture, community member administration, full user-report queue, media editing tools, live updates outside an open chat, and voice/video call media UI.
+- Mobile UI: password recovery, camera capture, community member administration, media editing tools, live updates outside an open chat, and voice/video call media UI.
 - Communities: discussion posts/feed, events, invitations, member bans, owner transfer and granular community moderation settings.
 - Discovery: production full-text index, ranking, cursor pagination and personalized recommendations.
 - Creator Studio: editing tools, post scheduling and revenue analytics.
@@ -109,7 +121,7 @@ This file distinguishes code committed to the repository from integrations that 
 - Marketplace: payment-provider checkout, refunds, disputes, reviews, platform fee policy and analytics.
 - Memberships: plan administration, subscription billing, renewals, cancellation and entitlement enforcement. Plan prices and payment provider have not been configured.
 - Age assurance: independent verification provider integration. Self-declaration is not high-assurance verification.
-- Moderation: AI classification for hate, violence, sexual content and misinformation; appeals, advanced abuse detection and extended audit trails. Current heuristics only flag likely spam for human review.
+- Moderation: AI classification for hate, violence, sexual content and misinformation; appeals, advanced abuse detection and extended audit trails. Report submission and a moderator report queue are connected in mobile; current automated heuristics only flag likely spam for human review.
 - Live streaming infrastructure and voice/video call media transport, TURN relay and full call UI. The current WebSocket signaling relay does not carry audio/video.
 - MFA/passkeys, account export/deletion, accessibility, performance/load testing, security review and end-to-end tests against PostgreSQL and MinIO, including real uploads from Android devices.
 
