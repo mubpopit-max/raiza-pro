@@ -13,11 +13,16 @@ export class DiscoveryService {
     const allowedRatings: PostAgeRating[] = [PostAgeRating.ALL_AGES];
     if ((viewer?.ageBand === AgeBand.AGE_13_TO_17 || viewer?.ageBand === AgeBand.AGE_18_PLUS) && viewer?.ageAssuranceStatus !== AgeAssuranceStatus.REJECTED) allowedRatings.push(PostAgeRating.TEEN_13_PLUS);
     if (viewer?.ageBand === AgeBand.AGE_18_PLUS && viewer.ageAssuranceStatus === AgeAssuranceStatus.VERIFIED) allowedRatings.push(PostAgeRating.ADULT_18_PLUS);
+    const blocks = await this.prisma.userBlock.findMany({
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      select: { blockerId: true, blockedId: true },
+    });
+    const blockedUserIds = blocks.map((block) => block.blockerId === userId ? block.blockedId : block.blockerId);
     const contains = { contains: term, mode: 'insensitive' as const };
     const [users, posts, communities] = await Promise.all([
       this.prisma.user.findMany({
         where: {
-          id: { not: userId },
+          id: { notIn: [userId, ...blockedUserIds] },
           status: UserStatus.ACTIVE,
           visibility: ProfileVisibility.PUBLIC,
           OR: [{ username: contains }, { displayName: contains }],
@@ -32,6 +37,7 @@ export class DiscoveryService {
           ageRating: { in: allowedRatings },
           visibility: PostVisibility.PUBLIC,
           content: contains,
+          authorId: { notIn: blockedUserIds },
           author: { status: UserStatus.ACTIVE, visibility: ProfileVisibility.PUBLIC },
         },
         take: query.limit,
