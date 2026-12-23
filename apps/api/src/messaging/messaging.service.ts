@@ -5,6 +5,7 @@ import { CreateDirectDto } from './dto/create-direct.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
+import { MESSAGE_REACTION_EMOJIS } from './dto/message-reaction.dto';
 
 @Injectable()
 export class MessagingService {
@@ -158,14 +159,56 @@ export class MessagingService {
     const more = rows.length > query.limit;
     const items = more ? rows.slice(0, query.limit) : rows;
     const recipients = membership.conversation.members.filter((entry) => entry.userId !== userId);
+    const messageIds = items.map((message) => message.id);
+    const [reactionGroups, myReactions] = messageIds.length
+      ? await Promise.all([
+          this.prisma.messageReaction.groupBy({
+            by: ['messageId', 'emoji'],
+            where: { messageId: { in: messageIds } },
+            _count: { _all: true },
+          }),
+          this.prisma.messageReaction.findMany({
+            where: { messageId: { in: messageIds }, userId },
+            select: { messageId: true, emoji: true },
+          }),
+        ])
+      : [[], []];
     const messagesWithReadState = items.map((message) => ({
       ...message,
       readByCount: recipients.filter((recipient) =>
         recipient.lastReadAt !== null && recipient.lastReadAt >= message.createdAt,
       ).length,
       recipientCount: recipients.length,
+      reactions: reactionGroups
+        .filter((reaction) => reaction.messageId === message.id)
+        .map((reaction) => ({
+          emoji: reaction.emoji,
+          count: reaction._count._all,
+          reactedByMe: myReactions.some((mine) => mine.messageId === message.id && mine.emoji === reaction.emoji),
+        })),
     }));
     return { items: messagesWithReadState, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
+  }
+
+
+  async toggleMessageReaction(userId: string, conversationId: string, messageId: string, emoji: string) {
+    await this.assertMember(userId, conversationId);
+    if (!MESSAGE_REACTION_EMOJIS.includes(emoji as typeof MESSAGE_REACTION_EMOJIS[number])) {
+      throw new BadRequestException('Unsupported reaction');
+    }
+    const message = await this.prisma.message.findFirst({
+      where: { id: messageId, conversationId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!message) throw new NotFoundException('Message not found');
+    const where = { messageId_userId_emoji: { messageId, userId, emoji } };
+    const existing = await this.prisma.messageReaction.findUnique({ where, select: { id: true } });
+    if (existing) {
+      await this.prisma.messageReaction.delete({ where: { id: existing.id } });
+      return { active: false, emoji };
+    }
+    await this.prisma.messageReaction.create({ data: { messageId, userId, emoji } });
+    return { active: true, emoji };
   }
 
   async sendMessage(userId: string, conversationId: string, dto: SendMessageDto) {
