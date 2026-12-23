@@ -15,7 +15,7 @@ export class MessagingService {
       where: { conversationId_userId: { conversationId, userId } },
       select: {
         id: true, role: true, lastReadAt: true,
-        conversation: { select: { type: true, members: { select: { userId: true } } } },
+        conversation: { select: { type: true, members: { select: { userId: true, lastReadAt: true } } } },
       },
     });
     if (!member) throw new NotFoundException('Conversation not found');
@@ -140,7 +140,7 @@ export class MessagingService {
   }
 
   async listMessages(userId: string, conversationId: string, query: MessagesQueryDto) {
-    await this.assertMember(userId, conversationId);
+    const membership = await this.assertMember(userId, conversationId);
     const rows = await this.prisma.message.findMany({
       where: { conversationId, deletedAt: null },
       take: query.limit + 1,
@@ -157,7 +157,15 @@ export class MessagingService {
     });
     const more = rows.length > query.limit;
     const items = more ? rows.slice(0, query.limit) : rows;
-    return { items, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
+    const recipients = membership.conversation.members.filter((entry) => entry.userId !== userId);
+    const messagesWithReadState = items.map((message) => ({
+      ...message,
+      readByCount: recipients.filter((recipient) =>
+        recipient.lastReadAt !== null && recipient.lastReadAt >= message.createdAt,
+      ).length,
+      recipientCount: recipients.length,
+    }));
+    return { items: messagesWithReadState, nextCursor: more ? items[items.length - 1]?.id ?? null : null };
   }
 
   async sendMessage(userId: string, conversationId: string, dto: SendMessageDto) {
