@@ -35,7 +35,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   Future<void> _refresh() async {
     setState(_reload);
-    await Future.wait([_balances, _history]);
+    await Future.wait([_balances, _history, _membership, _membershipPlans]);
   }
 
   Future<void> _transfer() async {
