@@ -1701,6 +1701,7 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
     final results = await Future.wait([
       widget.api.getUserProfile(widget.userId),
       widget.api.getFollowStatus(widget.userId),
+      widget.api.getUserPosts(widget.userId),
     ]);
     return results;
   }
@@ -1740,6 +1741,8 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
             if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(snapshot.error.toString())));
             final user = snapshot.data![0];
             final follow = snapshot.data![1];
+            final postPage = snapshot.data![2];
+            final posts = postPage['items'] as List<dynamic>? ?? [];
             final status = (follow['status'] ?? 'NONE').toString();
             final counts = Map<String, dynamic>.from(user['_count'] as Map? ?? {});
             return ListView(
@@ -1769,6 +1772,53 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
                         ? (ar ? 'إلغاء طلب المتابعة' : 'Cancel request')
                         : (ar ? 'متابعة' : 'Follow')),
                   ),
+                const SizedBox(height: 22),
+                Text(ar ? 'المنشورات' : 'Posts', style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
+                if (posts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 22),
+                    child: Center(child: Text(ar ? 'لا توجد منشورات متاحة.' : 'No posts available.')),
+                  ),
+                ...posts.map((raw) {
+                  final post = Map<String, dynamic>.from(raw as Map);
+                  final counts = Map<String, dynamic>.from(post['_count'] as Map? ?? {});
+                  final media = post['mediaAsset'] as Map?;
+                  return Card(
+                    color: RaizaColors.surface,
+                    margin: const EdgeInsets.only(top: 10),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        if ((post['content'] ?? '').toString().isNotEmpty)
+                          Text(post['content'].toString(), style: Theme.of(context).textTheme.bodyLarge),
+                        if (media != null) Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Row(children: [
+                            const Icon(Icons.perm_media_outlined, color: RaizaColors.cyan, size: 18),
+                            const SizedBox(width: 6),
+                            Text(ar ? 'مرفق وسائط' : 'Media attachment', style: Theme.of(context).textTheme.bodySmall),
+                          ]),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Icon(Icons.favorite_border, size: 16, color: RaizaColors.cyan),
+                          const SizedBox(width: 4),
+                          Text('${counts['reactions'] ?? 0}'),
+                          const SizedBox(width: 14),
+                          Icon(Icons.mode_comment_outlined, size: 16, color: RaizaColors.cyan),
+                          const SizedBox(width: 4),
+                          Text('${counts['comments'] ?? 0}'),
+                          const SizedBox(width: 14),
+                          Icon(Icons.visibility_outlined, size: 16, color: RaizaColors.cyan),
+                          const SizedBox(width: 4),
+                          Text('${counts['views'] ?? 0}'),
+                          const Spacer(),
+                          Text((post['createdAt'] ?? '').toString().split('T').first, style: Theme.of(context).textTheme.bodySmall),
+                        ]),
+                      ]),
+                    ),
+                  );
+                }),
               ],
             );
           },
