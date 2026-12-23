@@ -4,6 +4,7 @@ import { CreateDirectDto } from './dto/create-direct.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
 import { SendMessageDto } from './dto/send-message.dto';
+import { MessageReactionDto } from './dto/message-reaction.dto';
 import { MessagingService } from './messaging.service';
 
 type AuthenticatedRequest = { user: { sub: string } };
@@ -36,6 +37,12 @@ export class MessagingController {
   @Post('conversations/:conversationId/messages')
   sendMessage(@Req() req: AuthenticatedRequest, @Param('conversationId', ParseUUIDPipe) id: string, @Body() dto: SendMessageDto) {
     return this.messaging.sendMessage(req.user.sub, id, dto);
+  }
+
+  @Post('conversations/:conversationId/messages/:messageId/reactions')
+  toggleReaction(@Req() req: AuthenticatedRequest, @Param('conversationId', ParseUUIDPipe) conversationId: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string, @Body() dto: MessageReactionDto) {
+    return this.messaging.toggleMessageReaction(req.user.sub, conversationId, messageId, dto.emoji);
   }
 
   @Patch('conversations/:conversationId/messages/:messageId')
