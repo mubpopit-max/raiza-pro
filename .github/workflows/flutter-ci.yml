@@ -29,6 +29,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android platform scaffold
+        run: flutter create --platforms=android --project-name=raiza_pro .
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -37,3 +40,6 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+      - name: Verify Android debug build
+        run: flutter build apk --debug
