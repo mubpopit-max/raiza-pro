@@ -61,6 +61,28 @@ describe('MessagingService', () => {
     expect(prisma.message.findMany).not.toHaveBeenCalled();
   });
 
+  it('returns read receipt counts based on each recipient lastReadAt', async () => {
+    const sentAt = new Date('2026-12-23T08:00:00.000Z');
+    prisma.conversationMember.findUnique.mockResolvedValue({
+      id: 'member-1',
+      conversation: {
+        type: 'GROUP',
+        members: [
+          { userId: 'user-1', lastReadAt: null },
+          { userId: 'user-2', lastReadAt: new Date('2026-12-23T08:01:00.000Z') },
+          { userId: 'user-3', lastReadAt: new Date('2026-12-23T07:59:00.000Z') },
+        ],
+      },
+    });
+    prisma.message.findMany.mockResolvedValue([
+      { id: 'message-1', content: 'Hello', createdAt: sentAt, senderId: 'user-1', sender: { id: 'user-1' } },
+    ]);
+
+    const result = await service.listMessages('user-1', 'conversation-1', { limit: 20 });
+
+    expect(result.items[0]).toMatchObject({ id: 'message-1', readByCount: 1, recipientCount: 2 });
+  });
+
   it('hides an existing direct conversation after either member blocks the other', async () => {
     prisma.conversationMember.findUnique.mockResolvedValue({
       id: 'member-1',
