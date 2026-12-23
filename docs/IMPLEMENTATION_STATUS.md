@@ -126,7 +126,7 @@ This file distinguishes code committed to the repository from integrations that 
 
 - Production deployment, managed database, production object storage, DNS/TLS, secrets management, SMTP delivery validation, backup/restore and observability.
 - Mobile UI: camera capture, media editing tools, live updates outside an open chat, and voice/video call media UI.
-- Communities: discussion posts/feed, events, invitations, member bans, owner transfer and granular community moderation settings.
+- Communities: events, invitations, member bans, owner transfer and granular community moderation settings.
 - Discovery: production full-text index, ranking, cursor pagination and personalized recommendations.
 - Creator Studio: editing tools, post scheduling and revenue analytics.
 - Wallet/payments: RZC funding/top-up, verified payment provider integration, RAIZA CASH deposits/withdrawals and creator settlements, refunds and compliance controls.
@@ -164,7 +164,7 @@ Do not generate a release APK until all required product areas are implemented, 
 ## Membership catalog and subscription status (2026-12-23)
 
 - Added `MembershipSubscription` persistence with FREE, PLUS, PRO_VIP and BUSINESS tiers, lifecycle states, start/end dates, provider metadata and indexed lookup.
-- Added authenticated `GET /memberships/me` + " and public `GET /memberships/plans` + " endpoints. The current tier defaults to FREE and only a currently valid ACTIVE subscription is recognized.
+- Added authenticated `GET /memberships/me` and public `GET /memberships/plans` endpoints. The current tier defaults to FREE and only a currently valid ACTIVE subscription is recognized.
 - Added bilingual mobile API methods and a membership section in the wallet screen showing the current tier and available plans.
 - No prices have been invented. Paid checkout and entitlements remain disabled: there is no configured payment provider, verified payment webhook or agreed pricing/terms. A pending or unverified payment cannot grant paid access.
 - Prisma validation and initial membership API tests passed in CI; the latest combined community privacy changes and mobile wallet UI are still undergoing CI verification.
