@@ -5,6 +5,7 @@ import { CommunitiesService } from './communities.service';
 describe('CommunitiesService discussions', () => {
   const prisma = {
     community: { findUnique: jest.fn() },
+    userBlock: { findFirst: jest.fn(), findMany: jest.fn() },
     communityMembership: { findUnique: jest.fn(), findMany: jest.fn() },
     communityPost: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
     communityComment: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
@@ -13,6 +14,8 @@ describe('CommunitiesService discussions', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.userBlock.findFirst.mockResolvedValue(null);
+    prisma.userBlock.findMany.mockResolvedValue([]);
     service = new CommunitiesService(prisma as never);
   });
 
@@ -39,6 +42,16 @@ describe('CommunitiesService discussions', () => {
     await expect(service.listJoinRequests('member-1', 'community-1', { limit: 20 } as never))
       .rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.communityMembership.findMany).not.toHaveBeenCalled();
+  });
+
+  it('hides a community from users blocked by its owner', async () => {
+    prisma.community.findUnique.mockResolvedValue({
+      id: 'community-1', ownerId: 'owner-1', visibility: CommunityVisibility.PUBLIC,
+    });
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' });
+    await expect(service.listPosts('viewer-1', 'community-1', { limit: 20 } as never))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communityPost.findMany).not.toHaveBeenCalled();
   });
 
   it('allows an active member to publish a discussion post', async () => {
@@ -132,6 +145,18 @@ describe('CommunitiesService discussions', () => {
 
     await expect(service.deleteComment('author-1', 'community-1', 'comment-1')).resolves.toEqual({ success: true });
     expect(prisma.communityComment.delete).toHaveBeenCalledWith({ where: { id: 'comment-1' } });
+  });
+
+  it('filters posts by accounts blocked in either direction', async () => {
+    prisma.community.findUnique.mockResolvedValue({
+      id: 'community-1', ownerId: 'owner-1', visibility: CommunityVisibility.PUBLIC,
+    });
+    prisma.userBlock.findMany.mockResolvedValue([{ blockerId: 'viewer-1', blockedId: 'author-2' }]);
+    prisma.communityPost.findMany.mockResolvedValue([]);
+    await service.listPosts('viewer-1', 'community-1', { limit: 20 } as never);
+    expect(prisma.communityPost.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { communityId: 'community-1', authorId: { notIn: ['author-2'] } },
+    }));
   });
 
   it('returns a cursor-paginated discussion feed to an active private-community member', async () => {
