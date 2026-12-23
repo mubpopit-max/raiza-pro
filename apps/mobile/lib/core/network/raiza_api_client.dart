@@ -301,6 +301,10 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> getMarketplaceDownload(String orderId) => _request('GET', '/marketplace/orders/$orderId/download');
 
+  Future<Map<String, dynamic>> getMembershipPlans() => _request('GET', '/memberships/plans');
+
+  Future<Map<String, dynamic>> getMyMembership() => _request('GET', '/memberships/me');
+
   Future<Map<String, dynamic>> getWallet() => _request('GET', '/wallet');
 
   Future<Map<String, dynamic>> getWalletHistory({int limit = 20, String? cursor}) =>
