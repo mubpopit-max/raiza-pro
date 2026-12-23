@@ -42,11 +42,20 @@ export class CreatorStudioService {
         },
       },
     });
-    const [publishedPosts, totalLikes, totalComments, totalViews] = await Promise.all([
+    const trendStart = new Date();
+    trendStart.setUTCHours(0, 0, 0, 0);
+    trendStart.setUTCDate(trendStart.getUTCDate() - 29);
+    const [publishedPosts, totalLikes, totalComments, totalViews, viewsByDay] = await Promise.all([
       this.prisma.post.count({ where: { authorId: userId, status: PostStatus.PUBLISHED } }),
       this.prisma.postReaction.count({ where: { post: { authorId: userId, status: PostStatus.PUBLISHED } } }),
       this.prisma.comment.count({ where: { post: { authorId: userId, status: PostStatus.PUBLISHED }, status: CommentStatus.PUBLISHED } }),
       this.prisma.postView.count({ where: { post: { authorId: userId, status: PostStatus.PUBLISHED } } }),
+      this.prisma.postView.groupBy({
+        by: ['day'],
+        where: { post: { authorId: userId, status: PostStatus.PUBLISHED }, day: { gte: trendStart } },
+        _count: { _all: true },
+        orderBy: { day: 'asc' },
+      }),
     ]);
 
     return {
@@ -54,6 +63,7 @@ export class CreatorStudioService {
       audience: { followers: user._count.followers, following: user._count.following },
       content: { publishedPosts, totalLikes, totalComments, totalViews },
       recentPosts: posts,
+      viewsByDay: viewsByDay.map((entry) => ({ day: entry.day, views: entry._count._all })),
       metricsNote: 'Views count unique viewers per post per UTC day. Revenue is not tracked yet; no estimated values are shown.',
     };
   }
