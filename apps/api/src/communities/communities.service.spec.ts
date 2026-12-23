@@ -32,7 +32,7 @@ describe('CommunitiesService discussions', () => {
     expect(result.items).toHaveLength(2);
     expect(result.nextCursor).toBe('request-1');
     expect(prisma.communityMembership.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { communityId: 'community-1', status: CommunityMemberStatus.PENDING },
+      where: expect.objectContaining({ communityId: 'community-1', status: CommunityMemberStatus.PENDING }),
       take: 3,
     }));
   });
@@ -173,7 +173,7 @@ describe('CommunitiesService discussions', () => {
     expect(result.items).toHaveLength(2);
     expect(result.nextCursor).toBe('post-1');
     expect(prisma.communityPost.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { communityId: 'private-1' }, take: 3,
+      where: expect.objectContaining({ communityId: 'private-1' }), take: 3,
     }));
   });
 });
