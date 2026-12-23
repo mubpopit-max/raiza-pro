@@ -4,6 +4,7 @@ import { SocialService } from './social.service';
 describe('SocialService', () => {
   const prisma = {
     user: { findUnique: jest.fn() },
+    post: { findMany: jest.fn() },
     follow: { findUnique: jest.fn(), create: jest.fn(), deleteMany: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     userBlock: { findFirst: jest.fn(), findMany: jest.fn(), deleteMany: jest.fn() },
     $transaction: jest.fn(),
@@ -42,6 +43,36 @@ describe('SocialService', () => {
     });
     prisma.follow.findUnique.mockResolvedValue(null);
     await expect(service.getProfile('viewer', 'private-user')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('returns a paginated public profile timeline with safe age filtering', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'creator', visibility: 'PUBLIC' });
+    prisma.post.findMany.mockResolvedValue([
+      { id: 'post-2' }, { id: 'post-1' }, { id: 'post-extra' },
+    ]);
+    const result = await service.listProfilePosts('viewer', 'creator', { limit: 2 } as never);
+    expect(result.items).toHaveLength(2);
+    expect(result.nextCursor).toBe('post-1');
+    expect(prisma.post.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { authorId: 'creator', status: 'PUBLISHED', ageRating: 'ALL_AGES' },
+      take: 3,
+    }));
+  });
+
+  it('does not expose private profile posts to non-followers', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'private-creator', visibility: 'PRIVATE' });
+    prisma.follow.findUnique.mockResolvedValue(null);
+    await expect(service.listProfilePosts('viewer', 'private-creator', { limit: 20 } as never))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.post.findMany).not.toHaveBeenCalled();
+  });
+
+  it('does not expose profile posts across a blocked relationship', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'creator', visibility: 'PUBLIC' });
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' });
+    await expect(service.listProfilePosts('viewer', 'creator', { limit: 20 } as never))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.post.findMany).not.toHaveBeenCalled();
   });
 
   it('creates a block and removes both follow directions atomically', async () => {
