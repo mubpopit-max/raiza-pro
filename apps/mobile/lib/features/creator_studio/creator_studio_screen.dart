@@ -54,6 +54,7 @@ class _CreatorStudioScreenState extends State<CreatorStudioScreen> {
           final content = Map<String, dynamic>.from(data['content'] as Map? ?? {});
           final creator = Map<String, dynamic>.from(data['creator'] as Map? ?? {});
           final posts = data['recentPosts'] as List<dynamic>? ?? [];
+          final viewsByDay = data['viewsByDay'] as List<dynamic>? ?? [];
           return RefreshIndicator(
             onRefresh: _reload,
             child: ListView(
@@ -76,6 +77,19 @@ class _CreatorStudioScreenState extends State<CreatorStudioScreen> {
                     _MetricCard(label: ar ? 'التعليقات' : 'Comments', value: content['totalComments']),
                   ],
                 ),
+                const SizedBox(height: 20),
+                Text(ar ? 'المشاهدات خلال آخر 30 يوماً' : 'Views over the last 30 days', style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
+                const SizedBox(height: 8),
+                if (viewsByDay.isEmpty) Text(ar ? 'لا توجد مشاهدات مسجلة في هذه الفترة.' : 'No views recorded in this period.'),
+                ...viewsByDay.map((raw) {
+                  final item = Map<String, dynamic>.from(raw as Map);
+                  final day = DateTime.tryParse(item['day'].toString());
+                  final label = day == null ? item['day'].toString() : '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(children: [Expanded(child: Text(label)), Text((item['views'] ?? 0).toString(), style: const TextStyle(fontWeight: FontWeight.w700))]),
+                  );
+                }),
                 const SizedBox(height: 20),
                 Text(ar ? 'أحدث منشوراتك' : 'Recent posts', style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
                 const SizedBox(height: 8),
