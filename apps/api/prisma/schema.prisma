@@ -136,6 +136,7 @@ model User {
   walletIncomingTransactions WalletTransaction[] @relation("WalletRecipient")
   conversationMemberships ConversationMember[]
   sentMessages Message[]
+  messageReactions MessageReaction[]
   postViews PostView[]
   marketplaceItems MarketplaceItem[] @relation("MarketplaceSeller")
   marketplaceOrders MarketplaceOrder[] @relation("MarketplaceBuyer")
@@ -476,10 +477,25 @@ model Message {
   deletedAt      DateTime?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  reactions      MessageReaction[]
   @@index([conversationId, createdAt, id])
   @@index([senderId, createdAt])
 }
 
+
+
+model MessageReaction {
+  id        String   @id @default(uuid()) @db.Uuid
+  messageId String   @db.Uuid
+  userId    String   @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([messageId, userId, emoji])
+  @@index([messageId, emoji])
+  @@index([userId, createdAt])
+}
 
 enum MediaJobStatus {
   QUEUED
