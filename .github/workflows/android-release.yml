@@ -52,12 +52,13 @@ jobs:
           from pathlib import Path
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
+          s = "import java.util.Properties\\n" + s
           marker = "android {"
           if marker not in s:
               raise SystemExit("Could not find android block in generated Gradle file")
           signing = '''
           val signingPropsFile = rootProject.file("key.properties")
-          val signingProps = java.util.Properties()
+          val signingProps = Properties()
           if (signingPropsFile.exists()) signingProps.load(signingPropsFile.inputStream())
 
           '''
