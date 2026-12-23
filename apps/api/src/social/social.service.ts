@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { FollowStatus, ProfileVisibility } from '@prisma/client';
+import { FollowStatus, ProfileVisibility, PostStatus, PostAgeRating } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { FeedQueryDto } from '../posts/dto/feed-query.dto';
 
@@ -127,6 +127,37 @@ export class SocialService {
       throw new NotFoundException('Account not found');
     }
     return profile;
+  }
+
+  async listProfilePosts(viewerId: string, targetId: string, query: FeedQueryDto) {
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetId },
+      select: { id: true, visibility: true },
+    });
+    if (!target || await this.isBlocked(viewerId, targetId)) throw new NotFoundException('Account not found');
+    const isOwner = viewerId === targetId;
+    if (!isOwner && target.visibility !== ProfileVisibility.PUBLIC &&
+      !(await this.isAcceptedFollower(viewerId, targetId))) {
+      throw new NotFoundException('Account not found');
+    }
+    const rows = await this.prisma.post.findMany({
+      where: {
+        authorId: targetId,
+        status: PostStatus.PUBLISHED,
+        ...(!isOwner ? { ageRating: PostAgeRating.ALL_AGES } : {}),
+      },
+      take: (query.limit ?? 20) + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true, content: true, visibility: true, ageRating: true, createdAt: true,
+        mediaAsset: { select: { id: true, kind: true, status: true } },
+        _count: { select: { reactions: true, comments: { where: { status: 'PUBLISHED' } }, views: true } },
+      },
+    });
+    const hasMore = rows.length > (query.limit ?? 20);
+    const items = hasMore ? rows.slice(0, query.limit ?? 20) : rows;
+    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
   async listConnections(viewerId: string, targetId: string, direction: 'followers' | 'following', query: FeedQueryDto) {
