@@ -18,6 +18,7 @@ import { MessagingModule } from './messaging/messaging.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { AgeAssuranceModule } from './age-assurance/age-assurance.module';
 import { AdminAnalyticsModule } from './admin-analytics/admin-analytics.module';
+import { MembershipsModule } from './memberships/memberships.module';
 
 function validateEnvironment(config: Record<string, unknown>) {
   const access = String(config.JWT_ACCESS_SECRET ?? '');
@@ -47,6 +48,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     MarketplaceModule,
     AgeAssuranceModule,
     AdminAnalyticsModule,
+    MembershipsModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
