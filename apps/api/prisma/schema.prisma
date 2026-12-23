@@ -144,6 +144,7 @@ model User {
   ageAssuranceUpdatedAt DateTime?
   authoredSafetyFlags ContentSafetyFlag[] @relation("SafetyFlagAuthor")
   reviewedSafetyFlags ContentSafetyFlag[] @relation("SafetyFlagReviewer")
+  membershipSubscriptions MembershipSubscription[]
 
   @@index([status, createdAt])
 }
