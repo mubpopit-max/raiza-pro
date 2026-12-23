@@ -1,15 +1,16 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { MediaService } from './media.service';
 
 describe('MediaService', () => {
   const prisma = {
     mediaAsset: { create: jest.fn(), delete: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     follow: { findUnique: jest.fn() },
+    userBlock: { findFirst: jest.fn() },
   };
   const storage = { createUploadUrl: jest.fn(), verifyUploadedObject: jest.fn(), createReadUrl: jest.fn() };
   const service = new MediaService(prisma as any, storage as any);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { jest.clearAllMocks(); prisma.userBlock.findFirst.mockResolvedValue(null); });
 
   it('rejects unsupported media MIME types', async () => {
     await expect(service.createUpload('user-1', { kind: 'IMAGE', mimeType: 'image/svg+xml', sizeBytes: 100 })).rejects.toBeInstanceOf(BadRequestException);
@@ -38,6 +39,17 @@ describe('MediaService', () => {
     });
     prisma.follow.findUnique.mockResolvedValue(null);
     await expect(service.getReadUrl('stranger', 'asset-2')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(storage.createReadUrl).not.toHaveBeenCalled();
+  });
+
+  it('does not expose public media across a blocked relationship', async () => {
+    prisma.mediaAsset.findFirst.mockResolvedValue({
+      id: 'asset-3', ownerId: 'creator', storageKey: 'creator/asset-3',
+      post: { authorId: 'creator', status: 'PUBLISHED', visibility: 'PUBLIC', author: { visibility: 'PUBLIC' } },
+      renditions: [],
+    });
+    prisma.userBlock.findFirst.mockResolvedValue({ id: 'block-1' });
+    await expect(service.getReadUrl('viewer', 'asset-3')).rejects.toBeInstanceOf(NotFoundException);
     expect(storage.createReadUrl).not.toHaveBeenCalled();
   });
 
