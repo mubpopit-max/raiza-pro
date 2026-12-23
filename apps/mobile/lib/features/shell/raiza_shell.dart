@@ -1690,6 +1690,7 @@ class _PublicProfilePage extends StatefulWidget {
 class _PublicProfilePageState extends State<_PublicProfilePage> {
   late Future<List<Map<String, dynamic>>> _data;
   bool _busy = false;
+  bool _loadingMore = false;
 
   @override
   void initState() {
@@ -1709,6 +1710,33 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
   Future<void> _reload() async {
     setState(() => _data = _load());
     await _data;
+  }
+
+  Future<void> _loadMore(String cursor) async {
+    if (_loadingMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final nextPage = await widget.api.getUserPosts(widget.userId, cursor: cursor);
+      final current = await _data;
+      final updated = List<Map<String, dynamic>>.from(current);
+      final previousPosts = Map<String, dynamic>.from(updated[2]);
+      final existingItems = List<dynamic>.from(previousPosts['items'] as List? ?? const []);
+      final nextItems = List<dynamic>.from(nextPage['items'] as List? ?? const []);
+      updated[2] = {
+        ...previousPosts,
+        ...nextPage,
+        'items': [...existingItems, ...nextItems],
+      };
+      if (mounted) setState(() => _data = Future.value(updated));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
   }
 
   Future<void> _toggleFollow(String status) async {
@@ -1819,6 +1847,24 @@ class _PublicProfilePageState extends State<_PublicProfilePage> {
                     ),
                   );
                 }),
+                if ((postPage['nextCursor'] ?? '').toString().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Center(
+                      child: OutlinedButton(
+                        onPressed: _loadingMore
+                            ? null
+                            : () => _loadMore(postPage['nextCursor'].toString()),
+                        child: _loadingMore
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(ar ? 'تحميل المزيد' : 'Load more'),
+                      ),
+                    ),
+                  ),
               ],
             );
           },
