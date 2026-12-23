@@ -253,6 +253,18 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+
+  Future<void> _toggleReaction(String messageId, String emoji) async {
+    try {
+      await widget.api.toggleMessageReaction(widget.conversationId, messageId, emoji);
+      await _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
   Future<void> _send() async {
     final content = _composer.text.trim();
     if (content.isEmpty) return;
@@ -304,6 +316,32 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text((sender['displayName'] ?? sender['username'] ?? '').toString(), style: const TextStyle(color: RaizaColors.cyan, fontSize: 12)),
                           const SizedBox(height: 4),
                           Text((message['content'] ?? '').toString()),
+                          if ((message['reactions'] as List<dynamic>? ?? []).isNotEmpty || _myUserId != null)
+                            Wrap(
+                              spacing: 5,
+                              runSpacing: 4,
+                              children: [
+                                for (final reaction in (message['reactions'] as List<dynamic>? ?? []))
+                                  ActionChip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text('${reaction['emoji']} ${reaction['count']}'),
+                                    backgroundColor: reaction['reactedByMe'] == true ? RaizaColors.cyan.withOpacity(0.18) : null,
+                                    onPressed: () => _toggleReaction(message['id'].toString(), reaction['emoji'].toString()),
+                                  ),
+                                PopupMenuButton<String>(
+                                  tooltip: ar ? 'إضافة تفاعل' : 'Add reaction',
+                                  padding: EdgeInsets.zero,
+                                  onSelected: (emoji) => _toggleReaction(message['id'].toString(), emoji),
+                                  itemBuilder: (_) => ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏']
+                                      .map((emoji) => PopupMenuItem(value: emoji, child: Text(emoji)))
+                                      .toList(),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(6),
+                                    child: Icon(Icons.add_reaction_outlined, size: 18, color: RaizaColors.cyan),
+                                  ),
+                                ),
+                              ],
+                            ),
                           if (_myUserId != null && message['senderId']?.toString() == _myUserId && (message['recipientCount'] as num? ?? 0) > 0)
                             Text(
                               ar
