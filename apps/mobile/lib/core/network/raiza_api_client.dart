@@ -185,6 +185,9 @@ class RaizaApiClient {
   Future<Map<String, dynamic>> deleteMessage(String conversationId, String messageId) =>
       _request('DELETE', '/messaging/conversations/$conversationId/messages/$messageId');
 
+  Future<Map<String, dynamic>> toggleMessageReaction(String conversationId, String messageId, String emoji) =>
+      _request('POST', '/messaging/conversations/$conversationId/messages/$messageId/reactions', body: {'emoji': emoji});
+
   Future<Map<String, dynamic>> markConversationRead(String conversationId) =>
       _request('POST', '/messaging/conversations/$conversationId/read');
 
