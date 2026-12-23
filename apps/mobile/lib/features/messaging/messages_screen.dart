@@ -304,6 +304,13 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text((sender['displayName'] ?? sender['username'] ?? '').toString(), style: const TextStyle(color: RaizaColors.cyan, fontSize: 12)),
                           const SizedBox(height: 4),
                           Text((message['content'] ?? '').toString()),
+                          if (_myUserId != null && message['senderId']?.toString() == _myUserId && (message['recipientCount'] as num? ?? 0) > 0)
+                            Text(
+                              ar
+                                ? 'قُرئت بواسطة ${message['readByCount'] ?? 0} من ${message['recipientCount']}'
+                                : 'Read by ${message['readByCount'] ?? 0} of ${message['recipientCount']}',
+                              style: const TextStyle(fontSize: 10, color: RaizaColors.cyan),
+                            ),
                           if (message['editedAt'] != null) Text(ar ? 'تم التعديل' : 'Edited', style: const TextStyle(fontSize: 10, color: RaizaColors.cyan)),
                         ]),
                       ),
