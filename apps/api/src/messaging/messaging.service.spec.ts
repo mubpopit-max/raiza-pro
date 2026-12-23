@@ -8,6 +8,7 @@ describe('MessagingService', () => {
     conversationMember: { findUnique: jest.fn(), update: jest.fn() },
     userBlock: { findFirst: jest.fn() },
     message: { findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
+    messageReaction: { groupBy: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
     $transaction: jest.fn(),
   };
   let service: MessagingService;
@@ -15,6 +16,8 @@ describe('MessagingService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.userBlock.findFirst.mockResolvedValue(null);
+    prisma.messageReaction.groupBy.mockResolvedValue([]);
+    prisma.messageReaction.findMany.mockResolvedValue([]);
     service = new MessagingService(prisma as never);
   });
 
@@ -81,6 +84,57 @@ describe('MessagingService', () => {
     const result = await service.listMessages('user-1', 'conversation-1', { limit: 20 });
 
     expect(result.items[0]).toMatchObject({ id: 'message-1', readByCount: 1, recipientCount: 2 });
+  });
+
+
+  it('aggregates message reactions and marks the current user reaction', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({
+      id: 'member-1',
+      conversation: { type: 'GROUP', members: [{ userId: 'user-1', lastReadAt: null }] },
+    });
+    prisma.message.findMany.mockResolvedValue([
+      { id: 'message-1', content: 'Hello', createdAt: new Date(), senderId: 'user-2', sender: { id: 'user-2' } },
+    ]);
+    prisma.messageReaction.groupBy.mockResolvedValue([
+      { messageId: 'message-1', emoji: '👍', _count: { _all: 3 } },
+    ]);
+    prisma.messageReaction.findMany.mockResolvedValue([{ messageId: 'message-1', emoji: '👍' }]);
+    const result = await service.listMessages('user-1', 'conversation-1', { limit: 20 });
+    expect(result.items[0].reactions).toEqual([{ emoji: '👍', count: 3, reactedByMe: true }]);
+  });
+
+  it('adds a supported reaction for a conversation member', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.findFirst.mockResolvedValue({ id: 'message-1' });
+    prisma.messageReaction.findUnique.mockResolvedValue(null);
+    prisma.messageReaction.create.mockResolvedValue({ id: 'reaction-1' });
+    await expect(service.toggleMessageReaction('user-1', 'conversation-1', 'message-1', '🔥'))
+      .resolves.toEqual({ active: true, emoji: '🔥' });
+    expect(prisma.messageReaction.create).toHaveBeenCalledWith({ data: { messageId: 'message-1', userId: 'user-1', emoji: '🔥' } });
+  });
+
+  it('removes an existing reaction when the same emoji is selected again', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.findFirst.mockResolvedValue({ id: 'message-1' });
+    prisma.messageReaction.findUnique.mockResolvedValue({ id: 'reaction-1' });
+    await expect(service.toggleMessageReaction('user-1', 'conversation-1', 'message-1', '❤️'))
+      .resolves.toEqual({ active: false, emoji: '❤️' });
+    expect(prisma.messageReaction.delete).toHaveBeenCalledWith({ where: { id: 'reaction-1' } });
+  });
+
+  it('rejects unsupported message reactions', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    await expect(service.toggleMessageReaction('user-1', 'conversation-1', 'message-1', '💣'))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.message.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('does not allow reactions to messages outside the conversation', async () => {
+    prisma.conversationMember.findUnique.mockResolvedValue({ id: 'member-1' });
+    prisma.message.findFirst.mockResolvedValue(null);
+    await expect(service.toggleMessageReaction('user-1', 'conversation-1', 'message-2', '👍'))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.messageReaction.create).not.toHaveBeenCalled();
   });
 
   it('hides an existing direct conversation after either member blocks the other', async () => {
