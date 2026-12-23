@@ -30,6 +30,11 @@ export class SocialController {
     return this.social.getProfile(req.user.sub, userId);
   }
 
+  @Get('users/:userId/posts')
+  getProfilePosts(@Req() req: AuthenticatedRequest, @Param('userId', ParseUUIDPipe) userId: string, @Query() query: FeedQueryDto) {
+    return this.social.listProfilePosts(req.user.sub, userId, query);
+  }
+
   @Post('users/:userId/follow')
   follow(@Req() req: AuthenticatedRequest, @Param('userId', ParseUUIDPipe) userId: string) {
     return this.social.follow(req.user.sub, userId);
