@@ -131,7 +131,7 @@ This file distinguishes code committed to the repository from integrations that 
 - Creator Studio: editing tools, post scheduling and revenue analytics.
 - Wallet/payments: RZC funding/top-up, verified payment provider integration, RAIZA CASH deposits/withdrawals and creator settlements, refunds and compliance controls.
 - Marketplace: payment-provider checkout, refunds, disputes, reviews, platform fee policy and analytics.
-- Memberships: plan administration, subscription billing, renewals, cancellation and entitlement enforcement. Plan prices and payment provider have not been configured.
+- Memberships: database-backed subscription lifecycle, authenticated current-membership endpoint, public four-tier catalog, and mobile wallet membership display are now implemented. Paid checkout, plan pricing, provider verification/webhooks, renewals, cancellation UI and full entitlement enforcement remain disabled until commercial terms and an approved payment provider are configured.
 - Age assurance: independent verification provider integration. Self-declaration is not high-assurance verification.
 - Moderation: AI classification for hate, violence, sexual content and misinformation; appeals, advanced abuse detection and extended audit trails. Report submission and a moderator report queue are connected in mobile; current automated heuristics only flag likely spam for human review.
 - Live streaming infrastructure and voice/video call media transport, TURN relay and full call UI. The current WebSocket signaling relay does not carry audio/video.
@@ -159,3 +159,12 @@ Do not generate a release APK until all required product areas are implemented, 
 - Added Flutter API client methods and a long-press action sheet on the current user's messages for edit/delete, with bilingual labels and confirmation before deletion.
 - API service tests cover successful edits/deletes, attempts to modify another sender's message, non-member access, and whitespace-only edits. Latest test/build workflow must pass before marking this unit verified.
 - Message attachments, delivery/read receipts UI, typing/presence, push notifications, end-to-end encryption, and real WebRTC/TURN calls remain separate release requirements.
+
+
+## Membership catalog and subscription status (2026-12-23)
+
+- Added `MembershipSubscription` persistence with FREE, PLUS, PRO_VIP and BUSINESS tiers, lifecycle states, start/end dates, provider metadata and indexed lookup.
+- Added authenticated `GET /memberships/me` + " and public `GET /memberships/plans` + " endpoints. The current tier defaults to FREE and only a currently valid ACTIVE subscription is recognized.
+- Added bilingual mobile API methods and a membership section in the wallet screen showing the current tier and available plans.
+- No prices have been invented. Paid checkout and entitlements remain disabled: there is no configured payment provider, verified payment webhook or agreed pricing/terms. A pending or unverified payment cannot grant paid access.
+- Prisma validation and initial membership API tests passed in CI; the latest combined community privacy changes and mobile wallet UI are still undergoing CI verification.
