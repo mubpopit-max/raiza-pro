@@ -168,3 +168,10 @@ Do not generate a release APK until all required product areas are implemented, 
 - Added bilingual mobile API methods and a membership section in the wallet screen showing the current tier and available plans.
 - No prices have been invented. Paid checkout and entitlements remain disabled: there is no configured payment provider, verified payment webhook or agreed pricing/terms. A pending or unverified payment cannot grant paid access.
 - Prisma validation and initial membership API tests passed in CI; the latest combined community privacy changes and mobile wallet UI are still undergoing CI verification.
+
+
+## Cross-surface block enforcement (2026-12-23)
+
+- Community listing/detail and discussion reads now hide relationships blocked in either direction; member and join-request lists filter blocked accounts; a blocked community owner relationship makes the community unavailable.
+- Signed media read URLs and every HLS playback request now check the block relationship before issuing or streaming media.
+- Added API tests for blocked community access, filtered discussion results and blocked media access. The new changes require the latest API CI run to pass before this work is marked verified.
