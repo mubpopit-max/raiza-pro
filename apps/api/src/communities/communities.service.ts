@@ -119,7 +119,7 @@ export class CommunitiesService {
 
   async listMembers(userId: string, communityId: string, query: CommunityQueryDto) {
     const blockedUserIds = await this.blockedUserIds(userId);
-    const community = await this.prisma.community.findUnique({ where: { id: communityId }, select: { visibility: true } });
+    const community = await this.prisma.community.findUnique({ where: { id: communityId }, select: { ownerId: true, visibility: true } });
     if (!community) throw new NotFoundException('Community not found');
     const blocked = await this.prisma.userBlock.findFirst({
       where: { OR: [{ blockerId: userId, blockedId: community.ownerId }, { blockerId: community.ownerId, blockedId: userId }] },
@@ -210,6 +210,11 @@ export class CommunitiesService {
       where: { id: communityId }, select: { id: true, ownerId: true, visibility: true },
     });
     if (!community) throw new NotFoundException('Community not found');
+    const blocked = await this.prisma.userBlock.findFirst({
+      where: { OR: [{ blockerId: userId, blockedId: community.ownerId }, { blockerId: community.ownerId, blockedId: userId }] },
+      select: { id: true },
+    });
+    if (blocked) throw new NotFoundException('Community not found');
     if (community.visibility === CommunityVisibility.PRIVATE) {
       const membership = await this.prisma.communityMembership.findUnique({
         where: { communityId_userId: { communityId, userId } }, select: { status: true },
