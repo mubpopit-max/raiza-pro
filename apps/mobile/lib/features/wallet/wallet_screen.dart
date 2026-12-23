@@ -17,6 +17,8 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   late Future<Map<String, dynamic>> _balances;
   late Future<Map<String, dynamic>> _history;
+  late Future<Map<String, dynamic>> _membership;
+  late Future<Map<String, dynamic>> _membershipPlans;
 
   @override
   void initState() {
@@ -27,6 +29,8 @@ class _WalletScreenState extends State<WalletScreen> {
   void _reload() {
     _balances = widget.api.getWallet();
     _history = widget.api.getWalletHistory();
+    _membership = widget.api.getMyMembership();
+    _membershipPlans = widget.api.getMembershipPlans();
   }
 
   Future<void> _refresh() async {
@@ -73,6 +77,69 @@ class _WalletScreenState extends State<WalletScreen> {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          Card(
+            color: RaizaColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(ar ? 'عضوية RAIZA' : 'RAIZA Membership', style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
+                const SizedBox(height: 10),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _membership,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+                    if (snapshot.hasError) return Text(snapshot.error.toString());
+                    final tier = (snapshot.data?['tier'] ?? 'FREE').toString();
+                    final labels = {
+                      'FREE': 'RAIZA FREE',
+                      'PLUS': 'RAIZA PLUS',
+                      'PRO_VIP': 'RAIZA PRO VIP',
+                      'BUSINESS': 'RAIZA BUSINESS',
+                    };
+                    final active = snapshot.data?['entitlementsActive'] == true;
+                    return Row(children: [
+                      const Icon(Icons.workspace_premium, color: RaizaColors.cyan, size: 28),
+                      const SizedBox(width: 10),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(labels[tier] ?? tier, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(active
+                          ? (ar ? 'العضوية المدفوعة نشطة' : 'Paid membership active')
+                          : (ar ? 'العضوية المجانية نشطة' : 'Free membership active')),
+                      ])),
+                    ]);
+                  },
+                ),
+                const SizedBox(height: 12),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _membershipPlans,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) return const SizedBox.shrink();
+                    if (snapshot.hasError) return Text(snapshot.error.toString());
+                    final plans = snapshot.data?['plans'] as List<dynamic>? ?? [];
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(ar ? 'الخطط المتاحة' : 'Available plans', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 6),
+                      Wrap(spacing: 6, runSpacing: 6, children: plans.map((raw) {
+                        final plan = Map<String, dynamic>.from(raw as Map);
+                        return Chip(
+                          label: Text((plan['name'] ?? '').toString()),
+                          visualDensity: VisualDensity.compact,
+                        );
+                      }).toList()),
+                      const SizedBox(height: 4),
+                      Text(
+                        ar
+                          ? 'الاشتراك والدفع غير متاحين حالياً. لن تُمنح مزايا مدفوعة قبل تحديد الأسعار والشروط وربط مزود دفع معتمد.'
+                          : 'Subscriptions and checkout are not available yet. Paid benefits will not be granted until prices, terms and an approved payment provider are configured.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ]);
+                  },
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
           FutureBuilder<Map<String, dynamic>>(
             future: _balances,
             builder: (context, snapshot) {
