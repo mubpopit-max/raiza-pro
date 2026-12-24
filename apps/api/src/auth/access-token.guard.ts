@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { UserStatus } from '@prisma/client';
@@ -35,9 +35,25 @@ export class AccessTokenGuard implements CanActivate {
       if (!user || user.status !== UserStatus.ACTIVE) throw new Error('Account inactive');
       const ownerEmail = (this.config.get<string>('RAIZA_ADMIN_OWNER_EMAIL') ?? '').trim().toLowerCase();
       const effectiveRole = ownerEmail && user.email.toLowerCase() === ownerEmail ? 'ADMIN' : user.role;
+      const url = (context.switchToHttp().getRequest<{ url?: string }>().url ?? '').split('?')[0];
+      if (user.role === 'ADMIN' && effectiveRole !== 'ADMIN') {
+        const grant = await this.prisma.adminAccessGrant.findUnique({
+          where: { userId: user.id }, select: { active: true, permissions: true },
+        });
+        if (!grant?.active) throw new ForbiddenException('Administrative access is disabled');
+        const required = url.startsWith('/admin/analytics') ? 'dashboard.read'
+          : url.startsWith('/admin/access') ? 'staff.manage'
+          : url.startsWith('/moderation') ? 'moderation.manage'
+          : url.startsWith('/admin/') ? null : undefined;
+        if (required === null || (required === undefined && url.startsWith('/admin/')) ||
+            (required !== undefined && !grant.permissions.includes(required))) {
+          throw new ForbiddenException('Your administrative role does not include this permission');
+        }
+      }
       request.user = { sub: user.id, username: user.username, role: effectiveRole };
       return true;
-    } catch {
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
       throw new UnauthorizedException('Access token is invalid or account is inactive');
     }
   }
