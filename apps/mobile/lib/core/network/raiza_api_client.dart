@@ -288,6 +288,15 @@ class RaizaApiClient {
 
   Future<Map<String, dynamic>> getAdminAnalyticsOverview() => _request('GET', '/admin/analytics/overview');
 
+  Future<Map<String, dynamic>> getAdminAccessMe() => _request('GET', '/admin/access/me');
+  Future<Map<String, dynamic>> getAdminStaff() => _request('GET', '/admin/access/staff');
+  Future<Map<String, dynamic>> grantAdminStaff({required String email, required List<String> permissions}) =>
+      _request('POST', '/admin/access/staff', body: {'email': email, 'permissions': permissions});
+  Future<Map<String, dynamic>> updateAdminStaff(String id, {List<String>? permissions, bool? active}) =>
+      _request('PATCH', '/admin/access/staff/$id', body: {if (permissions != null) 'permissions': permissions, if (active != null) 'active': active});
+  Future<Map<String, dynamic>> revokeAdminStaff(String id) => _request('DELETE', '/admin/access/staff/$id');
+
+
   Future<Map<String, dynamic>> getAgeAssessment() => _request('GET', '/me/age-assessment');
 
   Future<Map<String, dynamic>> updateAgeAssessment(String ageBand) =>
