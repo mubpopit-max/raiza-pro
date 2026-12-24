@@ -7,8 +7,21 @@ import { PrismaService } from '../prisma/prisma.module';
 export class AdminAnalyticsService {
   constructor(private readonly prisma: PrismaService, private readonly config: ConfigService) {}
 
-  async overview(role: string) {
+  async overview(userId: string, role: string) {
     if (role !== 'ADMIN') throw new ForbiddenException('Administrator access required');
+    const ownerId = this.config.get<string>('RAIZA_ADMIN_OWNER_USER_ID') ?? '';
+    if (!ownerId) throw new ForbiddenException('Primary administrator has not been configured');
+    if (userId === ownerId) {
+      await this.prisma.adminAccessGrant.upsert({
+        where: { userId },
+        create: { userId, isOwner: true, active: true, permissions: ['dashboard.read', 'users.manage', 'memberships.manage', 'content.manage', 'moderation.manage', 'wallets.read', 'wallets.manage', 'creators.manage', 'marketplace.manage', 'communities.manage', 'settings.manage', 'reports.read', 'audit.read', 'staff.manage'] },
+        update: { isOwner: true, active: true },
+      });
+    }
+    const grant = await this.prisma.adminAccessGrant.findUnique({ where: { userId }, select: { active: true, isOwner: true, permissions: true } });
+    if (!grant?.active || (!grant.isOwner && !grant.permissions.includes('dashboard.read'))) {
+      throw new ForbiddenException('Dashboard permission required');
+    }
     const [
       totalUsers, activeUsers, suspendedUsers, publishedPosts, hiddenPosts,
       publishedComments, openReports, reviewingReports, processingMedia,
