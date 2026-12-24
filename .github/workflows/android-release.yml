@@ -41,7 +41,6 @@ jobs:
           s = p.read_text()
           permission = '    <uses-permission android:name="android.permission.INTERNET" />\n'
           if "android.permission.INTERNET" not in s:
-              s = s.replace("<manifest", "<manifest", 1)
               end = s.find(">", s.find("<manifest"))
               if end < 0:
                   raise SystemExit("Could not locate manifest opening tag")
@@ -109,14 +108,15 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get
 
-      - name: Generate RAIZA PRO launcher icons
+      - name: Generate RAIZA PRO launcher icon
         working-directory: apps/mobile
         run: |
           set -euo pipefail
-          test -s assets/raiza_icon.jpg || {
-            echo "::error::Missing approved icon file: apps/mobile/assets/raiza_icon.jpg"
-            exit 1
-          }
+          test -s assets/raiza_icon.svg
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 512 -h 512 assets/raiza_icon.svg > assets/raiza_icon.png
+          test -s assets/raiza_icon.png
           dart run flutter_launcher_icons
 
       - name: Analyze
