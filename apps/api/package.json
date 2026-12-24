@@ -7,7 +7,7 @@
     "build": "nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "prisma migrate deploy && node dist/main",
     "test": "jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
@@ -36,7 +36,8 @@
     "@nestjs/platform-socket.io": "^11.0.0",
     "socket.io": "^4.8.1",
     "ffmpeg-static": "^5.2.0",
-    "sharp": "^0.34.3"
+    "sharp": "^0.34.3",
+    "prisma": "^6.19.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
@@ -46,7 +47,6 @@
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^7.0.4",
     "jest": "^30.0.0",
-    "prisma": "^6.19.0",
     "ts-jest": "^29.4.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.0",
