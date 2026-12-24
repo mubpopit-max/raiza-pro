@@ -248,6 +248,13 @@ class RaizaApiClient {
       _request('DELETE', '/communities/$communityId/comments/$commentId');
 
 
+  Future<Map<String, dynamic>> getGuestFeed({int limit = 20, String? cursor}) {
+    return _request('GET', '/guest/posts/feed', query: {
+      'limit': '$limit',
+      if (cursor != null) 'cursor': cursor,
+    }, authenticated: false);
+  }
+
   Future<Map<String, dynamic>> getFeed({int limit = 20, String? cursor}) {
     return _request('GET', '/posts/feed', query: {
       'limit': '$limit',
