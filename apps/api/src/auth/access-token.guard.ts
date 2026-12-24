@@ -33,7 +33,9 @@ export class AccessTokenGuard implements CanActivate {
         where: { id: payload.sub }, select: { id: true, username: true, role: true, status: true },
       });
       if (!user || user.status !== UserStatus.ACTIVE) throw new Error('Account inactive');
-      request.user = { sub: user.id, username: user.username, role: user.role };
+      const ownerId = this.config.get<string>('RAIZA_ADMIN_OWNER_USER_ID') ?? '';
+      const effectiveRole = ownerId && user.id === ownerId ? 'ADMIN' : user.role;
+      request.user = { sub: user.id, username: user.username, role: effectiveRole };
       return true;
     } catch {
       throw new UnauthorizedException('Access token is invalid or account is inactive');
