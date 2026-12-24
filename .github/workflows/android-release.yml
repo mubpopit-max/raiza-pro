@@ -109,6 +109,16 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get
 
+      - name: Generate RAIZA PRO launcher icons
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          test -s assets/raiza_icon.png || {
+            echo "::error::Missing approved icon file: apps/mobile/assets/raiza_icon.png"
+            exit 1
+          }
+          dart run flutter_launcher_icons
+
       - name: Analyze
         working-directory: apps/mobile
         run: flutter analyze
