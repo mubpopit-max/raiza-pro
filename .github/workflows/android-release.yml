@@ -2,6 +2,11 @@ name: Android Release APK
 
 on:
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Public RAIZA API URL including /v1 (example: https://api.example.com/v1)"
+        required: true
+        type: string
   push:
     tags:
       - "v*"
@@ -94,9 +99,21 @@ jobs:
         working-directory: apps/mobile
         run: flutter test
 
+      - name: Validate API URL
+        env:
+          RAIZA_API_BASE_URL: ${{ inputs.api_base_url }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RAIZA_API_BASE_URL" =~ ^https://[^[:space:]]+/v1/?$ ]]; then
+            echo "::error::Enter the public HTTPS API URL ending in /v1."
+            exit 1
+          fi
+
       - name: Build signed release APK
         working-directory: apps/mobile
-        run: flutter build apk --release
+        env:
+          RAIZA_API_BASE_URL: ${{ inputs.api_base_url }}
+        run: flutter build apk --release --dart-define=RAIZA_API_BASE_URL="$RAIZA_API_BASE_URL"
 
       - name: Verify APK
         run: |
