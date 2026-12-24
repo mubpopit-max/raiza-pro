@@ -219,7 +219,6 @@ class _LoginPanelState extends State<_LoginPanel> {
       return;
     }
     if (_verifyMode) {
-      await _verifyEmail();
       return;
     }
     if (_registerMode) {
@@ -315,7 +314,9 @@ class _LoginPanelState extends State<_LoginPanel> {
       setState(() {
         _verifyMode = true;
         _registerMode = false;
-        _notice = (result['message'] ?? (widget.isArabic ? 'أُنشئ الحساب. أدخل رمز التحقق.' : 'Account created. Enter the verification token.')).toString();
+        _notice = widget.isArabic
+            ? 'أُنشئ حسابك. افتح رسالة RAIZA PRO في بريدك واضغط رابط التحقق لتفعيل الحساب.'
+            : 'Your account is created. Open the RAIZA PRO email and tap the verification link to activate it.';
       });
     } on RaizaApiException catch (error) {
       setState(() => _error = error.message);
@@ -392,7 +393,7 @@ class _LoginPanelState extends State<_LoginPanel> {
                   ] else if (_verifyMode) ...[
                     TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني' : 'Email', border: const OutlineInputBorder())),
                     const SizedBox(height: 12),
-                    TextField(controller: _verificationToken, decoration: InputDecoration(labelText: ar ? 'رمز التحقق' : 'Verification token', border: const OutlineInputBorder())),
+                    Text(ar ? 'اضغط رابط التحقق الذي وصلك في البريد. لا تحتاج إلى إدخال أي رمز.' : 'Tap the verification link in your email. You do not need to enter a code.'),
                   ] else
                     TextField(controller: _identifier, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: ar ? 'البريد الإلكتروني أو اسم المستخدم' : 'Email or username', border: const OutlineInputBorder())),
                   const SizedBox(height: 14),
@@ -407,7 +408,14 @@ class _LoginPanelState extends State<_LoginPanel> {
                     Text(_error!, style: const TextStyle(color: Colors.redAccent)),
                   ],
                   const SizedBox(height: 20),
-                  FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_resetMode ? (ar ? 'تغيير كلمة المرور' : 'Reset password') : _verifyMode ? (ar ? 'تحقق من البريد' : 'Verify email') : _registerMode ? (ar ? 'إنشاء الحساب' : 'Create account') : (ar ? 'تسجيل الدخول' : 'Sign in'))),
+                  FilledButton(
+                    onPressed: _busy ? null : (_verifyMode
+                        ? () => setState(() { _verifyMode = false; _notice = null; _error = null; })
+                        : _submit),
+                    child: _busy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(_resetMode ? (ar ? 'تغيير كلمة المرور' : 'Reset password') : _verifyMode ? (ar ? 'العودة لتسجيل الدخول' : 'Back to sign in') : _registerMode ? (ar ? 'إنشاء الحساب' : 'Create account') : (ar ? 'تسجيل الدخول' : 'Sign in')),
+                  ),
                   if (_verifyMode) TextButton(onPressed: _busy ? null : _resendVerification, child: Text(ar ? 'إعادة إرسال رابط التحقق' : 'Resend verification email')),
                   if (!_registerMode && !_verifyMode && !_resetMode)
                     TextButton(
