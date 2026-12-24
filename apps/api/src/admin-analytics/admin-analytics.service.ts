@@ -9,9 +9,11 @@ export class AdminAnalyticsService {
 
   async overview(userId: string, role: string) {
     if (role !== 'ADMIN') throw new ForbiddenException('Administrator access required');
-    const ownerId = this.config.get<string>('RAIZA_ADMIN_OWNER_USER_ID') ?? '';
-    if (!ownerId) throw new ForbiddenException('Primary administrator has not been configured');
-    if (userId === ownerId) {
+    const ownerEmail = (this.config.get<string>('RAIZA_ADMIN_OWNER_EMAIL') ?? '').trim().toLowerCase();
+    if (!ownerEmail) throw new ForbiddenException('Primary administrator has not been configured');
+    const owner = await this.prisma.user.findUnique({ where: { email: ownerEmail }, select: { id: true } });
+    if (!owner) throw new ForbiddenException('Primary administrator account was not found');
+    if (userId === owner.id) {
       await this.prisma.adminAccessGrant.upsert({
         where: { userId },
         create: { userId, isOwner: true, active: true, permissions: ['dashboard.read', 'users.manage', 'memberships.manage', 'content.manage', 'moderation.manage', 'wallets.read', 'wallets.manage', 'creators.manage', 'marketplace.manage', 'communities.manage', 'settings.manage', 'reports.read', 'audit.read', 'staff.manage'] },
