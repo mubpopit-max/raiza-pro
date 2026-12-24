@@ -171,7 +171,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(colors: [Color(0xff211044), Color(0xff102a48)]),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xff32134f), Color(0xff170b2b), Color(0xff4b2b18)]),
                 border: Border.all(color: RaizaColors.cyan.withOpacity(.35)),
               ),
               child: Row(children: [
