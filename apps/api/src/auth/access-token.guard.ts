@@ -35,7 +35,8 @@ export class AccessTokenGuard implements CanActivate {
       if (!user || user.status !== UserStatus.ACTIVE) throw new Error('Account inactive');
       const ownerEmail = (this.config.get<string>('RAIZA_ADMIN_OWNER_EMAIL') ?? '').trim().toLowerCase();
       const effectiveRole = ownerEmail && user.email.toLowerCase() === ownerEmail ? 'ADMIN' : user.role;
-      const url = (context.switchToHttp().getRequest<{ url?: string }>().url ?? '').split('?')[0].replace(/^\\/v1(?=\\/)/, '');
+      const rawUrl = (context.switchToHttp().getRequest<{ url?: string }>().url ?? '').split('?')[0];
+      const url = rawUrl.startsWith('/v1/') ? rawUrl.substring(3) : rawUrl;
       if (user.role === 'ADMIN' && effectiveRole !== 'ADMIN') {
         const grant = await this.prisma.adminAccessGrant.findUnique({
           where: { userId: user.id }, select: { active: true, permissions: true },
