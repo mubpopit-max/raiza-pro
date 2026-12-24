@@ -115,6 +115,27 @@ export class PostsService {
     if (post.author.visibility !== ProfileVisibility.PUBLIC && !isFollower) throw new NotFoundException('Post not found');
   }
 
+  async guestFeed(query: FeedQueryDto) {
+    // Guests can browse only public, all-ages, text-only posts. No private,
+    // followers-only, age-restricted, or media assets are exposed anonymously.
+    const rows = await this.prisma.post.findMany({
+      where: {
+        status: PostStatus.PUBLISHED,
+        visibility: PostVisibility.PUBLIC,
+        ageRating: PostAgeRating.ALL_AGES,
+        mediaAssetId: null,
+        author: { is: { visibility: ProfileVisibility.PUBLIC, status: 'ACTIVE' } },
+      },
+      take: (query.limit ?? 20) + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: postInclude,
+    });
+    const hasMore = rows.length > (query.limit ?? 20);
+    const items = (hasMore ? rows.slice(0, query.limit ?? 20) : rows).map((post) => this.serializePost(post));
+    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
+  }
+
   async feed(userId: string, query: FeedQueryDto) {
     const viewer = await this.prisma.user.findUnique({ where: { id: userId }, select: { ageBand: true, ageAssuranceStatus: true } });
     const allowedRatings: PostAgeRating[] = [PostAgeRating.ALL_AGES];
