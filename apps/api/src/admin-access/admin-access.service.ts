@@ -100,7 +100,7 @@ export class AdminAccessService {
   }
 
   async revokeStaff(actorId: string, role: string, id: string) {
-    this.assertAdmin(actorId, role);
+    await this.assertAdmin(actorId, role);
     const existing = await this.prisma.adminAccessGrant.findUnique({ where: { id } });
     if (!existing || existing.isOwner) throw new NotFoundException('Staff access record not found');
     return this.prisma.$transaction(async (tx) => {
