@@ -30,11 +30,11 @@ export class AccessTokenGuard implements CanActivate {
       });
       if (!session) throw new Error('Session revoked');
       const user = await this.prisma.user.findUnique({
-        where: { id: payload.sub }, select: { id: true, username: true, role: true, status: true },
+        where: { id: payload.sub }, select: { id: true, username: true, email: true, role: true, status: true },
       });
       if (!user || user.status !== UserStatus.ACTIVE) throw new Error('Account inactive');
-      const ownerId = this.config.get<string>('RAIZA_ADMIN_OWNER_USER_ID') ?? '';
-      const effectiveRole = ownerId && user.id === ownerId ? 'ADMIN' : user.role;
+      const ownerEmail = (this.config.get<string>('RAIZA_ADMIN_OWNER_EMAIL') ?? '').trim().toLowerCase();
+      const effectiveRole = ownerEmail && user.email.toLowerCase() === ownerEmail ? 'ADMIN' : user.role;
       request.user = { sub: user.id, username: user.username, role: effectiveRole };
       return true;
     } catch {
