@@ -39,6 +39,7 @@ class _RaizaShellState extends State<RaizaShell> {
   int _selectedIndex = 0;
   bool _checkingSession = true;
   bool _signedIn = false;
+  bool _guestMode = true;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
 
@@ -67,13 +68,22 @@ class _RaizaShellState extends State<RaizaShell> {
     if (mounted) {
       setState(() {
         _signedIn = valid;
+        _guestMode = !valid;
         _checkingSession = false;
       });
     }
   }
 
   void _onLogin() {
-    if (mounted) { setState(() => _signedIn = true); }
+    if (mounted) { setState(() { _signedIn = true; _guestMode = false; }); }
+  }
+
+  void _openLogin() {
+    if (mounted) setState(() => _guestMode = false);
+  }
+
+  void _continueAsGuest() {
+    if (mounted) setState(() => _guestMode = true);
   }
 
   Future<void> _logout() async {
@@ -98,12 +108,31 @@ class _RaizaShellState extends State<RaizaShell> {
     if (_checkingSession) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (!_signedIn && _guestMode) {
+      return Directionality(
+        textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('RAIZA PRO', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+            actions: [TextButton(onPressed: () => widget.onLocaleChanged(_isArabic ? const Locale('en') : const Locale('ar')), child: Text(_isArabic ? 'EN' : 'عربي'))],
+          ),
+          body: Column(children: [
+            Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 4), child: Row(children: [
+              Expanded(child: Text(_isArabic ? 'تتصفح الآن كزائر' : 'Browsing as a guest', style: const TextStyle(color: RaizaColors.cyan, fontWeight: FontWeight.w700))),
+              FilledButton(onPressed: _openLogin, child: Text(_isArabic ? 'دخول / إنشاء حساب' : 'Sign in / Join')),
+            ])),
+            Expanded(child: _FeedPage(api: _api, isArabic: _isArabic, guest: true)),
+          ]),
+        ),
+      );
+    }
     if (!_signedIn) {
       return _LoginPanel(
         api: _api,
         isArabic: _isArabic,
         onLogin: _onLogin,
         onLocaleChanged: widget.onLocaleChanged,
+        onContinueAsGuest: _continueAsGuest,
       );
     }
 
@@ -147,11 +176,12 @@ class _RaizaShellState extends State<RaizaShell> {
 }
 
 class _LoginPanel extends StatefulWidget {
-  const _LoginPanel({required this.api, required this.isArabic, required this.onLogin, required this.onLocaleChanged});
+  const _LoginPanel({required this.api, required this.isArabic, required this.onLogin, required this.onLocaleChanged, required this.onContinueAsGuest});
   final RaizaApiClient api;
   final bool isArabic;
   final VoidCallback onLogin;
   final ValueChanged<Locale> onLocaleChanged;
+  final VoidCallback onContinueAsGuest;
 
   @override
   State<_LoginPanel> createState() => _LoginPanelState();
@@ -388,6 +418,7 @@ class _LoginPanelState extends State<_LoginPanel> {
                       onPressed: _busy ? null : () => setState(() { _resetMode = false; _verificationToken.clear(); _password.clear(); }),
                       child: Text(ar ? 'العودة لتسجيل الدخول' : 'Back to sign in'),
                     ),
+                  TextButton(onPressed: _busy ? null : widget.onContinueAsGuest, child: Text(ar ? 'متابعة كزائر' : 'Continue as guest')),
                   TextButton(
                     onPressed: _busy ? null : () => setState(() {
                       _registerMode = !_registerMode;
@@ -417,9 +448,10 @@ class _LoginPanelState extends State<_LoginPanel> {
 }
 
 class _FeedPage extends StatefulWidget {
-  const _FeedPage({required this.api, required this.isArabic});
+  const _FeedPage({required this.api, required this.isArabic, this.guest = false});
   final RaizaApiClient api;
   final bool isArabic;
+  final bool guest;
   @override
   State<_FeedPage> createState() => _FeedPageState();
 }
@@ -428,8 +460,8 @@ class _FeedPageState extends State<_FeedPage> {
   late Future<Map<String, dynamic>> _feed;
   final Set<String> _viewedPostIds = {};
   @override
-  void initState() { super.initState(); _feed = widget.api.getFeed(); }
-  Future<void> _reload() async { setState(() => _feed = widget.api.getFeed()); await _feed; }
+  void initState() { super.initState(); _feed = widget.guest ? widget.api.getGuestFeed() : widget.api.getFeed(); }
+  Future<void> _reload() async { setState(() => _feed = widget.guest ? widget.api.getGuestFeed() : widget.api.getFeed()); await _feed; }
   Future<void> _reportPost(String postId) async {
     final ar = widget.isArabic;
     const reasons = <String, String>{
@@ -494,7 +526,7 @@ class _FeedPageState extends State<_FeedPage> {
             itemBuilder: (context, index) {
               final post = Map<String, dynamic>.from(items[index] as Map);
               final postId = post['id'].toString();
-              if (_viewedPostIds.add(postId)) { unawaited(widget.api.recordPostView(postId)); }
+              if (!widget.guest && _viewedPostIds.add(postId)) { unawaited(widget.api.recordPostView(postId)); }
               final author = Map<String, dynamic>.from((post['author'] as Map?) ?? {});
               final counts = Map<String, dynamic>.from((post['_count'] as Map?) ?? {});
               final media = post['mediaAsset'] as Map?;
@@ -514,7 +546,7 @@ class _FeedPageState extends State<_FeedPage> {
                       const SizedBox(width: 6),
                       Text('${counts['reactions'] ?? 0}'),
                       const SizedBox(width: 18),
-                      TextButton.icon(
+                      if (!widget.guest) TextButton.icon(
                         onPressed: () => showModalBottomSheet<void>(
                           context: context,
                           isScrollControlled: true,
@@ -524,12 +556,12 @@ class _FeedPageState extends State<_FeedPage> {
                         label: Text('${counts['comments'] ?? 0}'),
                       ),
                       const Spacer(),
-                      TextButton.icon(
+                      if (!widget.guest) TextButton.icon(
                         onPressed: () async { try { await widget.api.toggleLike(post['id'].toString()); await _reload(); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); } },
                         icon: const Icon(Icons.favorite_border),
                         label: Text(ar ? 'إعجاب' : 'Like'),
                       ),
-                      IconButton(
+                      if (!widget.guest) IconButton(
                         tooltip: ar ? 'الإبلاغ' : 'Report',
                         onPressed: () => _reportPost(postId),
                         icon: const Icon(Icons.flag_outlined, color: RaizaColors.cyan),
