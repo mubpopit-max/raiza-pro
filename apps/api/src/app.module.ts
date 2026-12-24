@@ -18,6 +18,7 @@ import { MessagingModule } from './messaging/messaging.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { AgeAssuranceModule } from './age-assurance/age-assurance.module';
 import { AdminAnalyticsModule } from './admin-analytics/admin-analytics.module';
+import { AdminAccessModule } from './admin-access/admin-access.module';
 import { MembershipsModule } from './memberships/memberships.module';
 
 function validateEnvironment(config: Record<string, unknown>) {
@@ -48,6 +49,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     MarketplaceModule,
     AgeAssuranceModule,
     AdminAnalyticsModule,
+    AdminAccessModule,
     MembershipsModule,
     HealthModule,
   ],
