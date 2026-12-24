@@ -160,8 +160,29 @@ class _RaizaShellState extends State<RaizaShell> {
       textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('RAIZA PRO', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+          title: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.workspace_premium_rounded, color: RaizaColors.gold, size: 25),
+              SizedBox(width: 8),
+              Text('RAIZA PRO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.7)),
+            ],
+          ),
           actions: [
+            IconButton(
+              tooltip: _isArabic ? 'المحفظة' : 'Wallet',
+              icon: const Icon(Icons.account_balance_wallet_outlined, color: RaizaColors.gold),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => WalletScreen(api: _api, isArabic: _isArabic),
+              )),
+            ),
+            IconButton(
+              tooltip: _isArabic ? 'الرسائل' : 'Messages',
+              icon: const Icon(Icons.forum_outlined, color: RaizaColors.gold),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => MessagesScreen(api: _api, isArabic: _isArabic),
+              )),
+            ),
             if (_adminAvailable)
               IconButton(
                 tooltip: _isArabic ? 'الحساب الإداري' : 'Admin account',
