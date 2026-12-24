@@ -42,6 +42,7 @@ export class AccessTokenGuard implements CanActivate {
         });
         if (!grant?.active) throw new ForbiddenException('Administrative access is disabled');
         const required = url.startsWith('/admin/analytics') ? 'dashboard.read'
+          : url === '/admin/access/me' ? 'dashboard.read'
           : url.startsWith('/admin/access') ? 'staff.manage'
           : url.startsWith('/moderation') ? 'moderation.manage'
           : url.startsWith('/admin/') ? null : undefined;
