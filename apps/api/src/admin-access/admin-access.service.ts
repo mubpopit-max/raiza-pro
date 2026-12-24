@@ -14,14 +14,18 @@ const ALLOWED_PERMISSIONS = [
 export class AdminAccessService {
   constructor(private readonly prisma: PrismaService, private readonly config: ConfigService) {}
 
-  private ownerId() {
-    return this.config.get<string>('RAIZA_ADMIN_OWNER_USER_ID') ?? '';
+  private async ownerId() {
+    const email = (this.config.get<string>('RAIZA_ADMIN_OWNER_EMAIL') ?? '').trim().toLowerCase();
+    if (!email) return '';
+    const owner = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    return owner?.id ?? '';
   }
 
-  private assertAdmin(userId: string, role: string) {
+  private async assertAdmin(userId: string, role: string) {
     if (role !== AccountRole.ADMIN) throw new ForbiddenException('Administrator access required');
-    if (!this.ownerId()) throw new ForbiddenException('Primary administrator has not been configured');
-    if (userId !== this.ownerId()) throw new ForbiddenException('Only the primary administrator can manage staff access');
+    const ownerId = await this.ownerId();
+    if (!ownerId) throw new ForbiddenException('Primary administrator has not been configured');
+    if (userId !== ownerId) throw new ForbiddenException('Only the primary administrator can manage staff access');
   }
 
   private validatePermissions(value: unknown): string[] {
@@ -33,7 +37,8 @@ export class AdminAccessService {
 
   async me(userId: string, role: string) {
     if (role !== AccountRole.ADMIN) throw new ForbiddenException('Administrator access required');
-    const isOwner = !!this.ownerId() && userId === this.ownerId();
+    const ownerId = await this.ownerId();
+    const isOwner = !!ownerId && userId === ownerId;
     if (isOwner) {
       await this.prisma.adminAccessGrant.upsert({
         where: { userId }, create: { userId, isOwner: true, active: true, permissions: [...ALLOWED_PERMISSIONS] },
@@ -46,7 +51,7 @@ export class AdminAccessService {
   }
 
   async listStaff(userId: string, role: string) {
-    this.assertAdmin(userId, role);
+    await this.assertAdmin(userId, role);
     return this.prisma.adminAccessGrant.findMany({
       where: { isOwner: false },
       orderBy: { createdAt: 'desc' },
@@ -56,13 +61,13 @@ export class AdminAccessService {
   }
 
   async grantStaff(actorId: string, role: string, body: { email?: string; permissions?: string[] }) {
-    this.assertAdmin(actorId, role);
+    await this.assertAdmin(actorId, role);
     const email = (body.email ?? '').trim().toLowerCase();
     if (!email) throw new BadRequestException('Employee email is required');
     const permissions = this.validatePermissions(body.permissions);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.status !== UserStatus.ACTIVE) throw new NotFoundException('An active, verified user with this email was not found');
-    if (user.id === this.ownerId()) throw new BadRequestException('The primary administrator cannot be managed as staff');
+    if (user.id === await this.ownerId()) throw new BadRequestException('The primary administrator cannot be managed as staff');
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { role: AccountRole.ADMIN } });
       const grant = await tx.adminAccessGrant.upsert({
