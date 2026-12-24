@@ -83,7 +83,7 @@ export class AdminAccessService {
   }
 
   async updateStaff(actorId: string, role: string, id: string, body: { permissions?: string[]; active?: boolean }) {
-    this.assertAdmin(actorId, role);
+    await this.assertAdmin(actorId, role);
     const existing = await this.prisma.adminAccessGrant.findUnique({ where: { id } });
     if (!existing || existing.isOwner) throw new NotFoundException('Staff access record not found');
     if (body.permissions === undefined && body.active === undefined) throw new BadRequestException('No changes supplied');
