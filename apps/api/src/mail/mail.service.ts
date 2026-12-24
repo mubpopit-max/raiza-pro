@@ -20,7 +20,7 @@ export class MailService {
       host, port, secure: this.config.get('SMTP_SECURE', 'false') === 'true',
       auth: user && pass ? { user, pass } : undefined,
     });
-    const link = new URL('/account/' + action, appUrl);
+    const link = action === 'verify-email'\n      ? new URL('/v1/auth/verify-email', appUrl)\n      : new URL('/account/' + action, appUrl);
     link.searchParams.set('token', token);
     await transporter.sendMail({
       from, to, subject,
