@@ -140,7 +140,6 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
   }
 
   Future<void> _revokeStaff(Map<String, dynamic> item) async {
-    final user = Map<String, dynamic>.from(item['user'] as Map? ?? {});
     final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text(ar ? 'إلغاء الصلاحيات الإدارية؟' : 'Revoke admin access?'),
       content: Text(ar ? 'سيعود هذا الحساب إلى حساب مستخدم عادي.' : 'This account will return to a regular user account.'),
@@ -228,7 +227,8 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                 if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
                 if (snapshot.hasError) return _errorCard(snapshot.error.toString());
                 final items = (snapshot.data?['items'] as List? ?? []).cast<Map>();
-                if (!_owner) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(16), child: Text(ar ? 'إدارة الموظفين متاحة للحساب الرئيسي فقط.' : 'Staff management is reserved for the primary owner.')));\n                if (items.isEmpty) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(18), child: Text(ar ? 'لا توجد حسابات موظفين حتى الآن. يمكنك إضافة موظف لديه حساب مسجل ومفعّل.' : 'No staff accounts yet. Add a registered, active account.')));
+                if (!_owner) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(16), child: Text(ar ? 'إدارة الموظفين متاحة للحساب الرئيسي فقط.' : 'Staff management is reserved for the primary owner.')));
+                if (items.isEmpty) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(18), child: Text(ar ? 'لا توجد حسابات موظفين حتى الآن. يمكنك إضافة موظف لديه حساب مسجل ومفعّل.' : 'No staff accounts yet. Add a registered, active account.')));
                 return Column(children: items.map((raw) {
                   final item = Map<String, dynamic>.from(raw);
                   final user = Map<String, dynamic>.from(item['user'] as Map? ?? {});
