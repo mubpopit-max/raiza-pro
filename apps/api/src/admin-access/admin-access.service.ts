@@ -52,12 +52,13 @@ export class AdminAccessService {
 
   async listStaff(userId: string, role: string) {
     await this.assertAdmin(userId, role);
-    return this.prisma.adminAccessGrant.findMany({
+    const items = await this.prisma.adminAccessGrant.findMany({
       where: { isOwner: false },
       orderBy: { createdAt: 'desc' },
       select: { id: true, permissions: true, active: true, createdAt: true, updatedAt: true,
         user: { select: { id: true, username: true, email: true, displayName: true, status: true } } },
     });
+    return { items };
   }
 
   async grantStaff(actorId: string, role: string, body: { email?: string; permissions?: string[] }) {
