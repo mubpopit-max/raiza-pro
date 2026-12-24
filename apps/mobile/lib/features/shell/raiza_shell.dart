@@ -15,6 +15,7 @@ import '../messaging/messages_screen.dart';
 import '../marketplace/marketplace_screen.dart';
 import '../age_assurance/age_assessment_screen.dart';
 import '../admin_analytics/admin_analytics_screen.dart';
+import '../admin_access/admin_account_screen.dart';
 import '../moderation/moderation_screen.dart';
 import '../profile/profile_settings_screen.dart';
 
@@ -40,6 +41,7 @@ class _RaizaShellState extends State<RaizaShell> {
   bool _checkingSession = true;
   bool _signedIn = false;
   bool _guestMode = true;
+  bool _adminAvailable = false;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
 
@@ -61,6 +63,7 @@ class _RaizaShellState extends State<RaizaShell> {
       try {
         await _api.getProfile();
         valid = true;
+        try { await _api.getAdminAccessMe(); _adminAvailable = true; } on RaizaApiException { _adminAvailable = false; }
       } on RaizaApiException {
         await _api.clearTokens();
       }
@@ -76,6 +79,13 @@ class _RaizaShellState extends State<RaizaShell> {
 
   void _onLogin() {
     if (mounted) { setState(() { _signedIn = true; _guestMode = false; }); }
+    _refreshAdminAccess();
+  }
+
+  Future<void> _refreshAdminAccess() async {
+    var allowed = false;
+    try { await _api.getAdminAccessMe(); allowed = true; } on RaizaApiException { allowed = false; }
+    if (mounted) setState(() => _adminAvailable = allowed);
   }
 
   void _openLogin() {
@@ -152,6 +162,14 @@ class _RaizaShellState extends State<RaizaShell> {
         appBar: AppBar(
           title: const Text('RAIZA PRO', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
           actions: [
+            if (_adminAvailable)
+              IconButton(
+                tooltip: _isArabic ? 'الحساب الإداري' : 'Admin account',
+                icon: const Icon(Icons.admin_panel_settings_rounded, color: RaizaColors.cyan),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => AdminAccountScreen(api: _api, isArabic: _isArabic),
+                )),
+              ),
             TextButton(
               onPressed: () => widget.onLocaleChanged(_isArabic ? const Locale('en') : const Locale('ar')),
               child: Text(_isArabic ? 'EN' : 'عربي'),
