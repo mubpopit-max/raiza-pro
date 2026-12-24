@@ -113,8 +113,8 @@ jobs:
         working-directory: apps/mobile
         run: |
           set -euo pipefail
-          test -s assets/raiza_icon.png || {
-            echo "::error::Missing approved icon file: apps/mobile/assets/raiza_icon.png"
+          test -s assets/raiza_icon.jpg || {
+            echo "::error::Missing approved icon file: apps/mobile/assets/raiza_icon.jpg"
             exit 1
           }
           dart run flutter_launcher_icons
