@@ -15,8 +15,8 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 @Injectable()
 export class StorageService implements OnModuleInit {
   private readonly bucket: string | undefined;
-  private readonly internal: S3Client | undefined;
-  private readonly publicClient: S3Client | undefined;
+  private readonly internal!: S3Client;
+  private readonly publicClient!: S3Client;
   private readonly ttl: number;
   private readonly configured: boolean;
 
