@@ -16,6 +16,7 @@ class AdminAccountScreen extends StatefulWidget {
 class _AdminAccountScreenState extends State<AdminAccountScreen> {
   late Future<Map<String, dynamic>> _access;
   late Future<Map<String, dynamic>> _staff;
+  bool _owner = false;
   static const _permissionLabels = <String, List<String>>{
     'dashboard.read': ['لوحة المؤشرات', 'Dashboard'],
     'users.manage': ['إدارة المستخدمين', 'Users'],
@@ -43,7 +44,11 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
 
   void _reload() {
     _access = widget.api.getAdminAccessMe();
-    _staff = widget.api.getAdminStaff();
+    _staff = _access.then((data) async {
+      final owner = data['isOwner'] == true;
+      if (mounted && _owner != owner) setState(() => _owner = owner);
+      return owner ? widget.api.getAdminStaff() : <String, dynamic>{'items': <dynamic>[]};
+    });
   }
 
   Future<void> _refresh() async {
@@ -214,7 +219,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: Text(ar ? 'إدارة الموظفين' : 'Staff management', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-              FilledButton.icon(onPressed: _addStaff, icon: const Icon(Icons.person_add_alt_1), label: Text(ar ? 'إضافة' : 'Add')),
+              if (_owner) FilledButton.icon(onPressed: _addStaff, icon: const Icon(Icons.person_add_alt_1), label: Text(ar ? 'إضافة' : 'Add')),
             ]),
             const SizedBox(height: 8),
             FutureBuilder<Map<String, dynamic>>(
@@ -223,7 +228,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                 if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
                 if (snapshot.hasError) return _errorCard(snapshot.error.toString());
                 final items = (snapshot.data?['items'] as List? ?? []).cast<Map>();
-                if (items.isEmpty) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(18), child: Text(ar ? 'لا توجد حسابات موظفين حتى الآن. يمكنك إضافة موظف لديه حساب مسجل ومفعّل.' : 'No staff accounts yet. Add a registered, active account.')));
+                if (!_owner) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(16), child: Text(ar ? 'إدارة الموظفين متاحة للحساب الرئيسي فقط.' : 'Staff management is reserved for the primary owner.')));\n                if (items.isEmpty) return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(18), child: Text(ar ? 'لا توجد حسابات موظفين حتى الآن. يمكنك إضافة موظف لديه حساب مسجل ومفعّل.' : 'No staff accounts yet. Add a registered, active account.')));
                 return Column(children: items.map((raw) {
                   final item = Map<String, dynamic>.from(raw);
                   final user = Map<String, dynamic>.from(item['user'] as Map? ?? {});
