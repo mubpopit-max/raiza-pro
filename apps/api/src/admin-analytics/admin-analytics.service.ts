@@ -1,10 +1,11 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CommentStatus, MediaJobStatus, MediaStatus, PostStatus, ReportStatus, UserStatus, WalletAsset } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 
 @Injectable()
 export class AdminAnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly config: ConfigService) {}
 
   async overview(role: string) {
     if (role !== 'ADMIN') throw new ForbiddenException('Administrator access required');
