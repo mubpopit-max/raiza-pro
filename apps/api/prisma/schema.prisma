@@ -146,8 +146,33 @@ model User {
   authoredSafetyFlags ContentSafetyFlag[] @relation("SafetyFlagAuthor")
   reviewedSafetyFlags ContentSafetyFlag[] @relation("SafetyFlagReviewer")
   membershipSubscriptions MembershipSubscription[]
+  adminAccessGrant AdminAccessGrant?
 
   @@index([status, createdAt])
+}
+
+model AdminAccessGrant {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  permissions String[] @default([])
+  isOwner     Boolean  @default(false)
+  active      Boolean  @default(true)
+  grantedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([active, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  targetId   String?  @db.Uuid
+  action     String   @db.VarChar(80)
+  details    Json?
+  createdAt  DateTime @default(now())
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
 }
 
 model RefreshSession {
