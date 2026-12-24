@@ -17,11 +17,11 @@ void main() {
     await tester.pumpWidget(RaizaProApp(apiClient: _TestApiClient()));
     await tester.pumpAndSettle();
 
-    expect(find.text('أبعد من التواصل'), findsOneWidget);
+    expect(find.text('تتصفح الآن كزائر'), findsOneWidget);
 
     await tester.tap(find.text('EN'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Beyond Connection'), findsOneWidget);
+    expect(find.text('Browsing as a guest'), findsOneWidget);
   });
 }
