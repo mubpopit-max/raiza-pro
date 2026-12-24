@@ -31,6 +31,24 @@ jobs:
         working-directory: apps/mobile
         run: flutter create --platforms=android --project-name=raiza_pro .
 
+      - name: Ensure Android internet permission
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permission = '    <uses-permission android:name="android.permission.INTERNET" />\\n'
+          if "android.permission.INTERNET" not in s:
+              s = s.replace("<manifest", "<manifest", 1)
+              end = s.find(">", s.find("<manifest"))
+              if end < 0:
+                  raise SystemExit("Could not locate manifest opening tag")
+              s = s[:end + 1] + "\\n" + permission + s[end + 1:]
+              p.write_text(s)
+          PY
+
       - name: Configure release signing
         working-directory: apps/mobile
         env:
