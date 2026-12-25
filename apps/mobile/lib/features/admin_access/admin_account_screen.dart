@@ -172,7 +172,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xff32134f), Color(0xff170b2b), Color(0xff4b2b18)]),
-                border: Border.all(color: RaizaColors.cyan.withOpacity(.35)),
+                border: Border.all(color: RaizaColors.gold.withValues(alpha: .35)),
               ),
               child: Row(children: [
                 const Icon(Icons.admin_panel_settings_rounded, size: 42, color: RaizaColors.cyan),
