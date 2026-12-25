@@ -914,8 +914,13 @@ class _DiscoveryPageState extends State<_DiscoveryPage> {
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
     final results = _results;
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      TextField(controller: _query, textInputAction: TextInputAction.search, onSubmitted: (_) => _search(), decoration: InputDecoration(hintText: ar ? 'ابحث عن أشخاص ومنشورات ومجتمعات' : 'Search people, posts and communities', prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(onPressed: _busy ? null : _search, icon: const Icon(Icons.arrow_forward)))),
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 28), children: [
+      Text(ar ? 'اكتشف رايزا' : 'Discover RAIZA', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+      const SizedBox(height: 5),
+      Text(ar ? 'اعثر على أشخاص وأفكار ومجتمعات جديدة.' : 'Find people, ideas and communities.', style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 18),
+      Container(padding: const EdgeInsets.all(5), decoration: BoxDecoration(color: RaizaColors.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: RaizaColors.border)),
+        child: TextField(controller: _query, textInputAction: TextInputAction.search, onSubmitted: (_) => _search(), decoration: InputDecoration(filled: false, border: InputBorder.none, hintText: ar ? 'ابحث عن أشخاص ومنشورات ومجتمعات' : 'Search people, posts and communities', prefixIcon: const Icon(Icons.search_rounded), suffixIcon: IconButton(onPressed: _busy ? null : _search, icon: const Icon(Icons.arrow_forward_rounded, color: RaizaColors.cyan))))),
       if (_busy) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
       if (_error != null) Text(_error!, style: const TextStyle(color: Colors.redAccent)),
       if (results != null) ...[
@@ -1484,10 +1489,25 @@ class _CreatePostPageState extends State<_CreatePostPage> {
   @override
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Text(ar ? 'أنشئ منشوراً' : 'Create a post', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 30), children: [
+      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xff253b80), Color(0xff21113f), Color(0xff111020)]),
+        border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .4))),
+        child: Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), gradient: const LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple])),
+            child: const Icon(Icons.edit_note_rounded, color: Colors.white, size: 29)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ar ? 'مساحة التعبير' : 'YOUR CREATION SPACE', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text(ar ? 'شارك فكرة تستحق أن تُرى.' : 'Share something worth seeing.', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ])),
+        ])),
       const SizedBox(height: 18),
-      TextField(controller: _content, minLines: 6, maxLines: 12, maxLength: 2200, decoration: InputDecoration(hintText: ar ? 'ما الذي تريد مشاركته؟' : 'What would you like to share?', border: const OutlineInputBorder())),
+      Text(ar ? 'أنشئ منشوراً' : 'Create a post', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+      const SizedBox(height: 12),
+      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: RaizaColors.surface, borderRadius: BorderRadius.circular(19), border: Border.all(color: RaizaColors.border)),
+        child: TextField(controller: _content, minLines: 6, maxLines: 12, maxLength: 2200, decoration: InputDecoration(filled: false, border: InputBorder.none, hintText: ar ? 'ما الذي تريد مشاركته؟' : 'What would you like to share?', hintMaxLines: 2)),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         value: _ageRating,
