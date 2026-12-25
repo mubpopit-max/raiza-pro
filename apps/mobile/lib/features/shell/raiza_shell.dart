@@ -1560,12 +1560,42 @@ class _ProfilePageState extends State<_ProfilePage> {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: () async { setState(() => _profile = widget.api.getProfile()); }, isArabic: ar);
       final user = Map<String, dynamic>.from((snapshot.data?['user'] as Map?) ?? snapshot.data ?? {});
-      return ListView(padding: const EdgeInsets.all(20), children: [
-        const CircleAvatar(radius: 38, backgroundColor: RaizaColors.surface, child: Icon(Icons.person, size: 38, color: RaizaColors.cyan)),
-        const SizedBox(height: 14),
-        Text((user['displayName'] ?? '').toString(), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 24),
+      final displayName = (user['displayName'] ?? user['username'] ?? 'RAIZA').toString();
+      return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 28), children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(23),
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+              colors: [Color(0xff243d85), Color(0xff21113f), Color(0xff111020)]),
+            border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .4)),
+          ),
+          child: Column(children: [
+            Align(alignment: AlignmentDirectional.centerEnd,
+              child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: RaizaColors.cyan.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
+                child: Text(ar ? 'ملفي الشخصي' : 'MY PROFILE', style: const TextStyle(color: RaizaColors.cyan, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)))),
+            const SizedBox(height: 7),
+            Container(width: 88, height: 88, padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [RaizaColors.cyan, RaizaColors.electricBlue, RaizaColors.purple])),
+              child: CircleAvatar(backgroundColor: RaizaColors.surfaceRaised,
+                child: Text(displayName.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white)))),
+            const SizedBox(height: 12),
+            Text(displayName, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            Text('@${user['username'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 12),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(30)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.verified_user_rounded, size: 14, color: RaizaColors.cyan),
+                const SizedBox(width: 6),
+                Text((user['status'] ?? (ar ? 'حساب نشط' : 'Active account')).toString(), style: const TextStyle(fontSize: 11, color: Colors.white)),
+              ])),
+          ]),
+        ),
+        const SizedBox(height: 17),
+        Text(ar ? 'إدارة الحساب' : 'ACCOUNT', style: const TextStyle(color: RaizaColors.cyan, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+        const SizedBox(height: 8),
         ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(ar ? 'حالة الحساب' : 'Account status'), subtitle: Text((user['status'] ?? (ar ? 'نشط' : 'Active')).toString())),
         if (user['role'] == 'ADMIN' || user['role'] == 'MODERATOR')
           ListTile(
