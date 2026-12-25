@@ -141,14 +141,19 @@ class _MetricCard extends StatelessWidget {
   final dynamic value;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: RaizaColors.surface,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((value ?? 0).toString(), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ]),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: RaizaColors.surface,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: RaizaColors.border),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [RaizaColors.surfaceRaised, RaizaColors.surface]),
         ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text((value ?? 0).toString(), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, color: RaizaColors.cyan)),
+          const SizedBox(height: 4),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ]),
       );
 }
