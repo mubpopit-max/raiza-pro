@@ -568,11 +568,49 @@ class _FeedPageState extends State<_FeedPage> {
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView.separated(
-            padding: const EdgeInsets.all(14),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+            itemCount: items.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(height: 13),
             itemBuilder: (context, index) {
-              final post = Map<String, dynamic>.from(items[index] as Map);
+              if (index == 0) {
+                return Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                      colors: [Color(0xff202f70), Color(0xff241344), Color(0xff101020)]),
+                    border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .42)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(width: 42, height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple])),
+                        child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 25)),
+                      const SizedBox(width: 11),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(ar ? 'مساحة رايزا' : 'RAIZA SPACE', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                        Text(ar ? 'الأفكار تبدأ هنا' : 'Ideas begin here', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ])),
+                      const Icon(Icons.auto_awesome_rounded, color: RaizaColors.cyan),
+                    ]),
+                    const SizedBox(height: 17),
+                    Text(ar ? 'ابقَ قريباً من مجتمعك.' : 'Stay close to your community.',
+                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 6),
+                    Text(ar ? 'اكتشف ما يشاركه الناس وتفاعل مع المحتوى.' : 'Discover what people share and join the conversation.',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      const Icon(Icons.public_rounded, color: RaizaColors.cyan, size: 16),
+                      const SizedBox(width: 6),
+                      Text(ar ? 'الموجز العام' : 'PUBLIC FEED', style: const TextStyle(color: RaizaColors.cyan, fontWeight: FontWeight.w800, fontSize: 11)),
+                      const Spacer(),
+                      Text('${items.length} ${ar ? 'منشور' : 'posts'}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ]),
+                  ]),
+                );
+              }
+              final post = Map<String, dynamic>.from(items[index - 1] as Map);
               final postId = post['id'].toString();
               if (!widget.guest && _viewedPostIds.add(postId)) { unawaited(widget.api.recordPostView(postId)); }
               final author = Map<String, dynamic>.from((post['author'] as Map?) ?? {});
@@ -581,9 +619,17 @@ class _FeedPageState extends State<_FeedPage> {
               return Card(
                 color: RaizaColors.surface,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((author['displayName'] ?? author['username'] ?? 'RAIZA PRO').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Row(children: [
+                      Container(width: 42, height: 42, padding: const EdgeInsets.all(2), decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple, RaizaColors.cyan])),
+                        child: CircleAvatar(backgroundColor: RaizaColors.surfaceRaised, child: Text(((author['displayName'] ?? author['username'] ?? 'R').toString().substring(0, 1)).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)))),
+                      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text((author['displayName'] ?? author['username'] ?? 'RAIZA PRO').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        if ((author['username'] ?? '').toString().isNotEmpty) Text('@${author['username']}', style: Theme.of(context).textTheme.bodySmall),
+                      ])),
+                      IconButton(onPressed: () => _reportPost(postId), icon: const Icon(Icons.more_horiz_rounded, color: RaizaColors.textSecondary)),
+                    ]),
                     if ((author['username'] ?? '').toString().isNotEmpty) Text('@${author['username']}', style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 12),
                     if ((post['content'] ?? '').toString().isNotEmpty) Text(post['content'].toString()),
