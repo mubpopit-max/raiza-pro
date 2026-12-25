@@ -128,13 +128,23 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 final user = other.isEmpty ? <String, dynamic>{} : Map<String, dynamic>.from(other.first['user'] as Map);
                 final messages = conversation['messages'] as List<dynamic>? ?? [];
                 final latest = messages.isEmpty ? null : Map<String, dynamic>.from(messages.first as Map);
-                return ListTile(
-                  leading: const CircleAvatar(backgroundColor: RaizaColors.surface, child: Icon(Icons.person_outline, color: RaizaColors.cyan)),
-                  title: Text((user['displayName'] ?? user['username'] ?? conversation['title'] ?? (ar ? 'محادثة' : 'Conversation')).toString()),
-                  subtitle: Text((latest?['content'] ?? (ar ? 'ابدأ الحديث' : 'Start chatting')).toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => ChatScreen(api: widget.api, conversationId: conversation['id'].toString(), isArabic: ar),
-                  )),
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(color: RaizaColors.surface, borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: RaizaColors.border)),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    leading: Container(width: 46, height: 46, padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple, RaizaColors.cyan])),
+                      child: const CircleAvatar(backgroundColor: RaizaColors.surfaceRaised, child: Icon(Icons.person_outline_rounded, color: Colors.white))),
+                    title: Text((user['displayName'] ?? user['username'] ?? conversation['title'] ?? (ar ? 'محادثة' : 'Conversation')).toString(),
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text((latest?['content'] ?? (ar ? 'ابدأ الحديث' : 'Start chatting')).toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: const Icon(Icons.chevron_right_rounded, color: RaizaColors.cyan),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => ChatScreen(api: widget.api, conversationId: conversation['id'].toString(), isArabic: ar),
+                    )),
+                  ),
                 );
               },
             ),
