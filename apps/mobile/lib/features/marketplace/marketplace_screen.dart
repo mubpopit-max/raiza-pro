@@ -118,7 +118,28 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       ),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                colors: [Color(0xff253d82), Color(0xff21113e), Color(0xff111020)]),
+              border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .4))),
+            child: Row(children: [
+              Container(width: 45, height: 45, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+                gradient: const LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple])),
+                child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 25)),
+              const SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(ar ? 'سوق رايزا' : 'RAIZA MARKET', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                Text(ar ? 'اكتشف المنتجات الرقمية وتسوّق بأمان' : 'Discover digital products and shop safely', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              ])),
+              const Icon(Icons.shopping_bag_outlined, color: RaizaColors.cyan),
+            ]),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 5, 14, 12),
           child: TextField(
             controller: _search,
             textInputAction: TextInputAction.search,
@@ -141,7 +162,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               return RefreshIndicator(
                 onRefresh: _reload,
                 child: ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
                   itemCount: items.length,
                   itemBuilder: (context, index) {
                     final item = Map<String, dynamic>.from(items[index] as Map);
