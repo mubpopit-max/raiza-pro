@@ -154,7 +154,6 @@ class _WalletScreenState extends State<WalletScreen> {
                 ),
               ]),
             ),
-          ),
           const SizedBox(height: 12),
           FutureBuilder<Map<String, dynamic>>(
             future: _balances,
