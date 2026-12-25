@@ -163,7 +163,7 @@ class _RaizaShellState extends State<RaizaShell> {
           title: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.workspace_premium_rounded, color: RaizaColors.gold, size: 25),
+              Icon(Icons.workspace_premium_rounded, color: RaizaColors.cyan, size: 25),
               SizedBox(width: 8),
               Text('RAIZA PRO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.7)),
             ],
@@ -171,14 +171,14 @@ class _RaizaShellState extends State<RaizaShell> {
           actions: [
             IconButton(
               tooltip: _isArabic ? 'المحفظة' : 'Wallet',
-              icon: const Icon(Icons.account_balance_wallet_outlined, color: RaizaColors.gold),
+              icon: const Icon(Icons.account_balance_wallet_outlined, color: RaizaColors.cyan),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => WalletScreen(api: _api, isArabic: _isArabic),
               )),
             ),
             IconButton(
               tooltip: _isArabic ? 'الرسائل' : 'Messages',
-              icon: const Icon(Icons.forum_outlined, color: RaizaColors.gold),
+              icon: const Icon(Icons.forum_outlined, color: RaizaColors.cyan),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => MessagesScreen(api: _api, isArabic: _isArabic),
               )),
