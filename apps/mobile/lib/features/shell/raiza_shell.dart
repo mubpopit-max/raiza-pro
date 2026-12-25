@@ -1098,14 +1098,24 @@ class _CommunitiesPageState extends State<_CommunitiesPage> {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _reload, isArabic: ar);
         final items = snapshot.data?['items'] as List<dynamic>? ?? [];
-        return RefreshIndicator(onRefresh: _reload, child: ListView(padding: const EdgeInsets.all(14), children: [
-          Align(alignment: AlignmentDirectional.centerEnd, child: FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: Text(ar ? 'مجتمع جديد' : 'New community'))),
+        return RefreshIndicator(onRefresh: _reload, child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 28), children: [
+          Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xff243d83), Color(0xff21123e), Color(0xff111020)]), border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .4))), child: Row(children: [
+            Container(width: 46, height: 46, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple])), child: const Icon(Icons.groups_rounded, color: Colors.white, size: 27)),
+            const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(ar ? 'مجتمعات رايزا' : 'RAIZA COMMUNITIES', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(ar ? 'اجتمع حول اهتماماتك وابدأ الحوار' : 'Connect around interests and start conversations', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            ])),
+          ])),
+          const SizedBox(height: 14),
+          Align(alignment: AlignmentDirectional.centerEnd, child: FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: Text(ar ? 'إنشاء مجتمع' : 'Create community'))),
           if (items.isEmpty) Padding(padding: const EdgeInsets.only(top: 70), child: Center(child: Text(ar ? 'لا توجد مجتمعات بعد.' : 'No communities yet.'))),
           ...items.map((raw) {
             final item = Map<String, dynamic>.from(raw as Map);
             final count = (item['_count'] as Map?)?['members'] ?? 0;
-            return Card(color: RaizaColors.surface, child: ListTile(
-              title: Text((item['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+            return Container(margin: const EdgeInsets.only(top: 10), decoration: BoxDecoration(color: RaizaColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: RaizaColors.border)), child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              leading: Container(width: 46, height: 46, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: RaizaColors.purple.withValues(alpha: .22)), child: const Icon(Icons.forum_rounded, color: RaizaColors.cyan)),
+              title: Text((item['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${item['description'] ?? ''}\n$count ${ar ? 'عضو' : 'members'}'),
               isThreeLine: true,
               onTap: () async {
