@@ -60,8 +60,24 @@ class _CreatorStudioScreenState extends State<CreatorStudioScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text((creator['displayName'] ?? creator['username'] ?? 'RAIZA PRO').toString(),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(22),
+                    gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                      colors: [Color(0xff263f88), Color(0xff21123f), Color(0xff111020)]),
+                    border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .42))),
+                  child: Row(children: [
+                    Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15),
+                      gradient: const LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple])),
+                      child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 27)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(ar ? 'استوديو المبدعين' : 'CREATOR STUDIO', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                      Text((creator['displayName'] ?? creator['username'] ?? 'RAIZA PRO').toString(),
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ])),
+                  ]),
+                ),
                 const SizedBox(height: 18),
                 GridView.count(
                   crossAxisCount: 2,
