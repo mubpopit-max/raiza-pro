@@ -175,7 +175,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                 border: Border.all(color: RaizaColors.gold.withValues(alpha: .35)),
               ),
               child: Row(children: [
-                const Icon(Icons.admin_panel_settings_rounded, size: 42, color: RaizaColors.cyan),
+                const Icon(Icons.admin_panel_settings_rounded, size: 42, color: RaizaColors.gold),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(ar ? 'مركز إدارة RAIZA PRO' : 'RAIZA PRO Control Center', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
@@ -195,7 +195,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                 final permissions = (data['permissions'] as List? ?? []).map((e) => e.toString()).toSet();
                 return Card(color: RaizaColors.surface, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Icon(Icons.verified_user_rounded, color: RaizaColors.cyan),
+                    const Icon(Icons.verified_user_rounded, color: RaizaColors.gold),
                     const SizedBox(width: 8),
                     Expanded(child: Text(owner ? (ar ? 'الحساب الرئيسي — جميع الصلاحيات' : 'Primary owner — full access') : (ar ? 'حساب إداري للموظف' : 'Staff administrator'), style: const TextStyle(fontWeight: FontWeight.w800))),
                   ]),
@@ -235,7 +235,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                   final active = item['active'] == true;
                   final permissions = (item['permissions'] as List? ?? []).length;
                   return Card(color: RaizaColors.surface, child: ListTile(
-                    leading: CircleAvatar(backgroundColor: active ? RaizaColors.cyan.withOpacity(.15) : Colors.white10,
+                    leading: CircleAvatar(backgroundColor: active ? RaizaColors.cyan.withValues(alpha: .15) : Colors.white10,
                       child: Icon(Icons.badge_outlined, color: active ? RaizaColors.cyan : Colors.white54)),
                     title: Text((user['displayName'] ?? user['username'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('${user['email'] ?? ''}\n${active ? (ar ? 'مفعّل' : 'Active') : (ar ? 'معطّل' : 'Disabled')} • $permissions ${ar ? 'صلاحيات' : 'permissions'}'),
