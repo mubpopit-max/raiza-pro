@@ -1564,6 +1564,7 @@ class _CreatePostPageState extends State<_CreatePostPage> {
       const SizedBox(height: 12),
       Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: RaizaColors.surface, borderRadius: BorderRadius.circular(19), border: Border.all(color: RaizaColors.border)),
         child: TextField(controller: _content, minLines: 6, maxLines: 12, maxLength: 2200, decoration: InputDecoration(filled: false, border: InputBorder.none, hintText: ar ? 'ما الذي تريد مشاركته؟' : 'What would you like to share?', hintMaxLines: 2)),
+      ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         value: _ageRating,
