@@ -76,12 +76,28 @@ class _WalletScreenState extends State<WalletScreen> {
       appBar: AppBar(title: Text(ar ? 'المحفظة' : 'Wallet')),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
-          Card(
-            color: RaizaColors.surface,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 28), children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(23),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                colors: [Color(0xff27448e), Color(0xff251344), Color(0xff111020)]),
+              border: Border.all(color: RaizaColors.electricBlue.withValues(alpha: .42)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(width: 44, height: 44, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+                    gradient: const LinearGradient(colors: [RaizaColors.electricBlue, RaizaColors.purple])),
+                    child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 25)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(ar ? 'محفظتك في رايزا' : 'YOUR RAIZA WALLET', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(ar ? 'الأصول والعضوية في مكان واحد' : 'Assets and membership in one place', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                  ])),
+                  const Icon(Icons.shield_moon_rounded, color: RaizaColors.cyan, size: 25),
+                ]),
+                const SizedBox(height: 17),
                 Text(ar ? 'عضوية RAIZA' : 'RAIZA Membership', style: const TextStyle(fontWeight: FontWeight.w800, color: RaizaColors.cyan)),
                 const SizedBox(height: 10),
                 FutureBuilder<Map<String, dynamic>>(
