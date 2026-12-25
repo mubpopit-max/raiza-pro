@@ -2,14 +2,14 @@
 
 import 'package:flutter/material.dart';
 
-/// RAIZA PRO approved purple-and-gold visual system.
+/// RAIZA PRO dark navy, electric blue, purple and cyan visual system.
 abstract final class RaizaColors {
   static const navy = Color(0xFF0A0615);
   static const surface = Color(0xFF160D27);
   static const surfaceRaised = Color(0xFF24133D);
-  static const electricBlue = Color(0xFF8A2BE2);
-  static const purple = Color(0xFF6D20C5);
-  static const cyan = Color(0xFFFFC94A);
+  static const electricBlue = Color(0xFF477BFF);
+  static const purple = Color(0xFF792BDB);
+  static const cyan = Color(0xFF28D7E8);
   static const gold = Color(0xFFFFC94A);
   static const goldSoft = Color(0xFFFFE3A0);
   static const textPrimary = Color(0xFFFFFBFF);
@@ -21,9 +21,9 @@ abstract final class RaizaTheme {
   static ThemeData dark() {
     const scheme = ColorScheme(
       brightness: Brightness.dark,
-      primary: RaizaColors.gold,
+      primary: RaizaColors.electricBlue,
       onPrimary: RaizaColors.navy,
-      secondary: RaizaColors.electricBlue,
+      secondary: RaizaColors.purple,
       onSecondary: Colors.white,
       error: Color(0xFFFF647C),
       onError: Colors.white,
@@ -33,7 +33,7 @@ abstract final class RaizaTheme {
       onPrimaryContainer: RaizaColors.goldSoft,
       secondaryContainer: Color(0xFF321650),
       onSecondaryContainer: Colors.white,
-      tertiary: Color(0xFFDA9CFF),
+      tertiary: RaizaColors.cyan,
       onTertiary: RaizaColors.navy,
       surfaceContainerHighest: RaizaColors.surfaceRaised,
       onSurfaceVariant: RaizaColors.textSecondary,
@@ -51,7 +51,7 @@ abstract final class RaizaTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: RaizaColors.navy,
       colorScheme: scheme,
-      primaryColor: RaizaColors.gold,
+      primaryColor: RaizaColors.electricBlue,
       cardColor: RaizaColors.surface,
       dividerColor: RaizaColors.border,
       appBarTheme: const AppBarTheme(
@@ -69,17 +69,17 @@ abstract final class RaizaTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: RaizaColors.surface,
-        indicatorColor: RaizaColors.purple.withValues(alpha: 0.34),
+        indicatorColor: RaizaColors.electricBlue.withValues(alpha: 0.28),
         elevation: 12,
         labelTextStyle: const WidgetStatePropertyAll(
           TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
         ),
         iconTheme: WidgetStateProperty.resolveWith((states) =>
           IconThemeData(color: states.contains(WidgetState.selected)
-            ? RaizaColors.gold : RaizaColors.textSecondary)),
+            ? RaizaColors.cyan : RaizaColors.textSecondary)),
       ),
       listTileTheme: const ListTileThemeData(
-        iconColor: RaizaColors.gold,
+        iconColor: RaizaColors.cyan,
         textColor: RaizaColors.textPrimary,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 3),
         shape: RoundedRectangleBorder(
@@ -101,12 +101,12 @@ abstract final class RaizaTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: RaizaColors.gold, width: 1.5),
+          borderSide: const BorderSide(color: RaizaColors.electricBlue, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: RaizaColors.purple,
+          backgroundColor: RaizaColors.electricBlue,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -115,7 +115,7 @@ abstract final class RaizaTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: RaizaColors.gold,
+          foregroundColor: RaizaColors.cyan,
           side: const BorderSide(color: RaizaColors.border),
           minimumSize: const Size(0, 46),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
